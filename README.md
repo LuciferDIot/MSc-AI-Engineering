@@ -2,7 +2,7 @@
 
 This repository collects lecture materials, tutorial notebooks, coursework implementations, study/viva guides, and final reports for three Semester 1 modules at **Robert Gordon University Aberdeen** (2026-2027).
 
-> **Note on Large Datasets & Model Weights:** Raw Kaggle retinal fundus images (~91 GB), preprocessed 384x384 image caches, large feature tables (`> 5 MB`), virtual environments (`.venv/`), and trained binary model weights (`*.pt`, `*.joblib`) are excluded via `.gitignore` so the repository stays lightweight and easy to clone. Small summary CSVs, publication plots, lecture slides/PDFs, code notebooks, R scripts, and reports are all included.
+> **Note on Large Datasets & Model Weights:** Raw Kaggle retinal fundus images (~91 GB), preprocessed 384x384 image caches, large feature tables (`> 5 MB`), virtual environments (`.venv/`), and trained binary model weights (`*.pt`, `*.joblib`) are excluded via `.gitignore` so the repository stays lightweight and easy to clone. See [DATASETS.txt](DATASETS.txt) for exact download links, folder placement, and citations for every dataset. Small summary CSVs, publication plots, lecture slides/PDFs, code notebooks, R scripts, and reports are all included.
 
 ---
 
