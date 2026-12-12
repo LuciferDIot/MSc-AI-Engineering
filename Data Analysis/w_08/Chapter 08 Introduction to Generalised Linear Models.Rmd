@@ -1,0 +1,191 @@
+---
+title: "Chapter 08: Introduction to Generalised Linear Models"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+```{r setup, include=FALSE}
+# Global chunk options: show code, and display output beneath each chunk
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# Packages used throughout the notes
+library(tidyverse)   # data manipulation (dplyr, tidyr, purrr, tibble) and ggplot2
+library(broom)       # tidy(), glance(), augment() for model output
+library(MASS)
+```
+
+```{r poisson-warpbreaks}
+
+warpbreaks <- warpbreaks
+
+str(warpbreaks)
+
+
+# Explore the average number of breaks
+with(warpbreaks, tapply(breaks, tension, mean))
+
+# Examine the means by both wool and tension
+with(warpbreaks, tapply(breaks, list(wool, tension), mean))
+
+# calculate the means for every combination
+aggregate(
+  breaks ~ wool + tension,
+  data = warpbreaks,
+  FUN = mean
+)
+```
+
+```{r}
+# Distribution of the number of breaks
+ggplot(warpbreaks, aes(x = breaks)) +
+  geom_histogram(
+    binwidth = 5,
+    boundary = 0,
+    colour = "black",
+    fill = "skyblue"
+  ) +
+  labs(
+    title = "Distribution of Yarn Breaks",
+    x = "Number of breaks per loom",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+# Boxplots by tension level
+ggplot(warpbreaks, aes(x = tension, y = breaks)) +
+  geom_boxplot(
+    fill = "lightblue",
+    colour = "black",
+    width = 0.6
+  ) +
+  geom_jitter(
+    width = 0.12,
+    alpha = 0.7,
+    size = 2
+  ) +
+  labs(
+    title = "Yarn Breaks by Tension Level",
+    x = "Tension Level",
+    y = "Number of Breaks"
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+# Breaks by wool type and tension
+ggplot(
+  warpbreaks,
+  aes(x = tension, y = breaks, fill = wool)
+) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    width = 0.6
+  ) +
+  labs(
+    title = "Yarn Breaks by Wool Type and Tension",
+    x = "Tension Level",
+    y = "Number of Breaks",
+    fill = "Wool Type"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+# Examine the relationship between the mean and variance
+
+breaks_summary <- warpbreaks |>
+  group_by(wool, tension) |>
+  summarise(
+    mean_breaks = mean(breaks),
+    variance_breaks = var(breaks),
+    .groups = "drop"
+  )
+
+breaks_summary
+
+ggplot(
+  breaks_summary,
+  aes(
+    x = mean_breaks,
+    y = variance_breaks,
+    colour = wool,
+    label = tension
+  )
+) +
+  geom_point(size = 4) +
+  geom_text(
+    nudge_y = 12,
+    show.legend = FALSE
+  ) +
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Mean–Variance Relationship",
+    x = "Mean Number of Breaks",
+    y = "Variance of Number of Breaks",
+    colour = "Wool Type"
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+fit_pois <- glm(breaks ~ wool + tension,
+                family = poisson(link = "log"),
+                data = warpbreaks)
+
+summary(fit_pois)
+exp(coef(fit_pois))
+exp(confint(fit_pois))
+
+# Fitted mean counts for every wool--tension combination
+grid <- expand.grid(wool = levels(warpbreaks$wool),
+                    tension = levels(warpbreaks$tension))
+grid$mean_breaks <- predict(fit_pois, newdata = grid,
+                            type = "response")
+grid
+```
+
+```{r}
+fit_nb <- glm.nb(
+  breaks ~ wool + tension,
+  data = warpbreaks
+)
+
+summary(fit_nb)
+```
+
+
+```{r poisson-offset}
+claims <- data.frame(
+  claims = c(4, 7, 3, 11, 8, 15),
+  exposure = c(120, 150, 100, 180, 140, 200),
+  age_group = factor(c("young", "young", "young",
+                       "older", "older", "older")))
+
+claims
+
+levels(claims$age_group)
+
+fit_rate <- glm(claims ~ age_group + offset(log(exposure)),
+                family = poisson, data = claims)
+
+summary(fit_rate)
+
+exp(coef(fit_rate))
+
+```
+
+
+
+
+
+

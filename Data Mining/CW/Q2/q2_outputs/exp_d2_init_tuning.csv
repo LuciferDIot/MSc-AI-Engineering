@@ -1,0 +1,21 @@
+Period,Init,n_init,Algorithm,Mean_Inertia,Std_Inertia,Mean_Seed_ARI,Min_Seed_ARI
+Period 1,random,1,lloyd,15319.51,152.778,0.5769,0.4122
+Period 2,random,1,lloyd,29964.0,0.681,0.9906,0.9779
+Period 1,random,1,elkan,15319.51,152.778,0.5769,0.4122
+Period 2,random,1,elkan,29964.0,0.681,0.9906,0.9779
+Period 1,random,10,lloyd,15202.96,1.651,0.9753,0.8816
+Period 2,random,10,lloyd,29963.38,0.048,0.9983,0.9946
+Period 1,random,50,lloyd,15201.82,0.021,0.9991,0.9969
+Period 2,random,50,lloyd,29963.3,0.034,0.999,0.9952
+Period 1,random,50,elkan,15201.82,0.021,0.9991,0.9969
+Period 2,random,50,elkan,29963.3,0.034,0.999,0.9952
+Period 1,k-means++,1,lloyd,15222.86,35.246,0.4178,0.3984
+Period 2,k-means++,1,lloyd,29963.99,0.687,0.9857,0.9779
+Period 1,k-means++,1,elkan,15222.86,35.246,0.4178,0.3984
+Period 2,k-means++,1,elkan,29963.99,0.687,0.9857,0.9779
+Period 1,k-means++,10,lloyd,15202.52,0.713,0.9895,0.9789
+Period 2,k-means++,10,lloyd,29963.36,0.044,0.9956,0.9922
+Period 1,k-means++,50,lloyd,15201.92,0.291,0.9981,0.9869
+Period 2,k-means++,50,lloyd,29963.32,0.045,0.9961,0.9944
+Period 1,k-means++,50,elkan,15201.92,0.291,0.9981,0.9869
+Period 2,k-means++,50,elkan,29963.32,0.045,0.9961,0.9944

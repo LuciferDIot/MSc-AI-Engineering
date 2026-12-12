@@ -1,0 +1,13 @@
+Feature,Group,P1_Mean,P2_Mean,KL(P1||P2)_bits,KL(P2||P1)_bits,JSD_bits
+NOx(GT),Reference Analyser,119.32,333.28,1.2333,6.2444,0.3105
+T,Meteorology,22.99,13.44,2.6806,4.9253,0.2727
+PT08.S4(NO2),Metal-Oxide Sensor,1624.81,1295.11,1.0484,5.4164,0.2615
+AH,Meteorology,1.13,0.88,1.1935,2.8597,0.1603
+PT08.S3(NOx),Metal-Oxide Sensor,909.3,776.73,0.3727,1.652,0.1082
+NO2(GT),Reference Analyser,92.05,124.93,0.3786,1.5629,0.1069
+RH,Meteorology,42.64,54.59,0.748,0.8547,0.1041
+PT08.S5(O3),Metal-Oxide Sensor,947.88,1104.53,0.1552,0.5368,0.0434
+CO(GT),Reference Analyser,1.88,2.26,0.0897,0.4395,0.0264
+PT08.S2(NMHC),Metal-Oxide Sensor,938.32,940.83,0.0875,0.582,0.0262
+C6H6(GT),Reference Analyser,9.87,10.28,0.065,0.2504,0.0181
+PT08.S1(CO),Metal-Oxide Sensor,1084.81,1121.91,0.0644,0.2568,0.0179

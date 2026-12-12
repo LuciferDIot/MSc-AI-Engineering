@@ -1,0 +1,473 @@
+---
+title: "Chapter 01: Introduction to R and Fundamental Data Types"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  tidy = TRUE,
+  tidy.opts = list(width.cutoff = 60)
+)
+options(width = 60)
+```
+
+```{r}
+#adding some additional libraries
+
+```
+# BASIC COMMANDS
+```{r}
+# Run current line/selection 
+#For mac: Cmd+Return
+#For windows: Ctrl+Enter
+
+#for more shortcuts: https://support.posit.co/hc/en-us/articles/200711853-Keyboard-Shortcuts-in-the-RStudio-IDE
+
+2+2  # Basic math; press cmd/ctrl enter
+
+1:100  # Prints numbers 1 to 100 across several lines
+
+print("Hello World!")  # Prints "Hello World" in console
+```
+
+## The R Console
+
+```{r}
+10 + 3
+```
+
+## Complete and Incomplete Commands
+
+```{r}
+1 + 2
+
+1+
++2
+```
+
+## R as a Calculator
+
+```{r}
+10 - 3
+10 * 3
+10 / 3
+10^3
+10 %% 3
+10 %/% 3
+```
+
+## Order of Operations
+
+```{r}
+3 + 2^2
+(3 + 2)^2
+```
+
+## Obtaining Help
+
+```{r, eval=FALSE}
+help.start()
+help(mean)
+?mean
+args(sd)
+example(mean)
+```
+
+## Searching for an Unknown Function
+
+```{r, eval=FALSE}
+??adf.test
+help.search("adf.test")
+help(adf.test, package = "tseries")
+```
+
+## Packages
+
+```{r, eval=FALSE}
+install.packages("tseries")
+library(tseries)
+tseries::adf.test(cumsum(rnorm(100)))
+```
+
+## Automatic Printing
+
+```{r}
+pi
+2 * 2
+```
+
+## The print() Function
+
+```{r}
+print(pi)
+print(2 * 2)
+```
+
+## The cat() Function
+
+```{r}
+radius <- 1
+area <- pi * radius^2
+circumference <- 2 * pi * radius
+cat("Area of the unit circle:", area, "\n")
+cat("Circumference:", circumference, "\n")
+```
+
+## Objects and Assignment
+
+```{r}
+x <- 3
+x
+
+3 -> x
+x = 3
+```
+
+## Using Objects in Expressions
+
+```{r}
+x <- 3
+y <- 2
+x^2 + y^2
+```
+
+## Dynamic Typing and Overwriting
+
+```{r}
+x <- 3
+class(x)
+
+x <- c("TV", "Radio", "Newspaper")
+class(x)
+```
+
+## Managing the Workspace
+
+```{r}
+x <- 3
+y <- 10
+z <- c("R", "is", "useful")
+ls()
+ls.str()
+```
+
+```{r}
+rm(x)
+rm(y, z)
+ls()
+```
+
+```{r, eval=FALSE}
+rm(list = ls())
+```
+
+## Atomic Vectors
+
+```{r}
+numeric_values <- c(1, 2, 3)
+character_values <- c("A", "B", "C")
+logical_values <- c(TRUE, TRUE, FALSE)
+numeric_values
+character_values
+logical_values
+```
+
+```{r}
+length(numeric_values)
+typeof(numeric_values)
+class(numeric_values)
+```
+
+## Combining Vectors
+
+```{r}
+myVec1 <- c(1, 2, 3)
+myVec2 <- c(4, 5, 6)
+myVec <- c(myVec1, myVec2)
+myVec
+```
+
+## Numeric Values
+
+```{r}
+x <- 3.5
+x
+class(x)
+typeof(x)
+```
+
+## Integer Values
+
+```{r}
+x <- 3L
+class(x)
+typeof(x)
+is.integer(x)
+
+y <- as.integer(3)
+is.integer(y)
+```
+
+```{r}
+as.integer(3.14)
+as.integer(-3.14)
+```
+
+```{r, warning=TRUE}
+as.integer("3.14")
+as.integer("R")
+```
+
+## Complex Values
+
+```{r}
+z <- 1 + 2i
+z
+class(z)
+Re(z)
+Im(z)
+Mod(z)
+```
+
+```{r}
+sqrt(-1)
+sqrt(-1 + 0i)
+```
+
+## Logical Values
+
+```{r}
+x <- 1
+y <- 2
+z <- x > y
+z
+class(z)
+```
+
+```{r}
+u <- TRUE
+v <- FALSE
+u & v
+u | v
+!u
+```
+
+## Character Values
+
+```{r}
+x <- as.character(3.14)
+x
+class(x)
+```
+
+```{r}
+first <- "Ada"
+last <- "Lovelace"
+paste(first, last)
+paste(first, last, sep = ", ")
+paste0(first, last)
+```
+
+## Type Coercion
+
+```{r}
+myVec1 <- c(1, 2, 3)
+myVec3 <- c("A", "B", "C")
+myComb <- c(myVec1, myVec3)
+myComb
+typeof(myComb)
+```
+
+```{r}
+c(TRUE, 2L)
+c(1L, 2.5)
+c(3, "hello")
+```
+
+## Missing and Undefined Results
+
+```{r, warning=TRUE}
+as.integer("R")
+sqrt(-1)
+```
+
+```{r}
+x <- c(2, NA, 6)
+is.na(x)
+mean(x)
+mean(x, na.rm = TRUE)
+```
+
+## Basic Descriptive Statistics
+
+```{r}
+x <- c(0, 1, 1, 2, 3, 5, 8, 13, 21, 34)
+mean(x)
+median(x)
+sd(x)
+var(x)
+summary(x)
+```
+
+## Creating Sequences and Repeated Values
+
+```{r}
+1:5
+5:1
+```
+
+```{r}
+seq(from = 1, to = 5, by = 2)
+seq(from = 0, to = 1, length.out = 6)
+```
+
+```{r}
+rep(1, times = 5)
+rep(c("A", "B"), times = 3)
+rep(c("A", "B"), each = 3)
+```
+
+## Comparisons
+
+```{r}
+a <- 3
+a == pi
+a != pi
+a < pi
+a >= pi
+```
+
+## Vectorised Comparisons
+
+```{r}
+v <- c(3, pi, 4)
+w <- c(pi, pi, pi)
+v == w
+```
+
+## Selecting Vector Elements
+
+```{r}
+fib <- c(0, 1, 1, 2, 3, 5, 8, 13, 21, 34)
+fib[1]
+fib[1:3]
+fib[c(1, 3, 5)]
+```
+
+## Excluding Elements
+
+```{r}
+fib[-1]
+fib[-(1:3)]
+```
+
+## Logical Selection
+
+```{r}
+fib < 10
+fib[fib < 10]
+```
+
+```{r}
+fib %% 2 == 0
+fib[fib %% 2 == 0]
+```
+
+## Integrated Worked Example
+
+```{r}
+completion_time <- c(47, 27, 13, 54, 0, 8, 75, 6)
+length(completion_time)
+mean(completion_time)
+median(completion_time)
+sd(completion_time)
+completion_time[completion_time > 30]
+completion_time[completion_time %% 2 == 0]
+```
+
+```{r}
+long_tasks <- completion_time[completion_time > 30]
+long_tasks
+```
+
+## Recommended Programming Practices (Example Script)
+
+```{r}
+# Completion times measured in minutes
+completion_time <- c(47, 27, 13, 54, 0, 8, 75, 6)
+
+# Retain observations exceeding 30 minutes
+long_tasks <- completion_time[completion_time > 30]
+mean(long_tasks)
+```
+
+## Common Errors
+
+### Using Assignment Instead of Comparison
+
+```{r}
+x = 3
+x == 3
+```
+
+### Forgetting Quotation Marks
+
+```{r, eval=FALSE}
+name <- Ada          # error: object 'Ada' not found
+```
+
+```{r}
+name <- "Ada"
+name
+```
+
+### Assuming Indexing Starts at Zero
+
+```{r}
+x <- c(10, 20, 30)
+x[0]
+x[1]
+```
+
+### Ignoring Coercion
+
+```{r}
+measurements <- c(10, 15, "missing")
+measurements
+typeof(measurements)
+```
+
+### Using print() to Join Text and Values
+
+```{r}
+area <- pi
+cat("Area of the unit circle:", area, "\n")
+```
+
+## Practical Exercise: Suggested Solution
+
+```{r}
+values <- c(12, 18, 7, 25, 30, 18, 9, 41)
+
+length(values)
+mean(values)
+median(values)
+var(values)
+sd(values)
+
+values[values > mean(values)]
+values[values %% 3 == 0]
+values[c(2, 4, 8)]
+values[-(1:3)]
+
+character_values <- as.character(values)
+typeof(character_values)
+
+combined_values <- c(values, "unknown")
+combined_values
+typeof(combined_values)
+```

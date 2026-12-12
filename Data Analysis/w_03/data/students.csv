@@ -1,0 +1,16 @@
+student_id,first_name,last_name,email,programme,stage
+STU001,Amaya,Perera,amaya.perera@example.edu,BSc AI and Data Science,2
+STU002,Nimal,Fernando,nimal.fernando@example.edu,BSc AI and Data Science,2
+STU003,Kavindi,Silva,kavindi.silva@example.edu,BSc AI and Data Science,2
+STU004,Dilan,Jayasinghe,dilan.jayasinghe@example.edu,BSc AI and Data Science,2
+STU005,Tharushi,Gunawardena,tharushi.g@example.edu,BSc AI and Data Science,2
+STU006,Sahan,Wickramasinghe,sahan.w@example.edu,BSc AI and Data Science,2
+STU007,Dinithi,Rathnayake,dinithi.r@example.edu,BSc AI and Data Science,2
+STU008,Kasun,Bandara,kasun.bandara@example.edu,BSc AI and Data Science,2
+STU009,Ishara,De Alwis,ishara.dealwis@example.edu,BSc AI and Data Science,2
+STU010,Malith,Senanayake,malith.s@example.edu,BSc AI and Data Science,2
+STU011,Piumi,Herath,piumi.herath@example.edu,BSc AI and Data Science,2
+STU012,Ravindu,Karunaratne,ravindu.k@example.edu,BSc AI and Data Science,2
+STU013,Sachini,Ekanayake,sachini.e@example.edu,BSc AI and Data Science,2
+STU014,Chamod,Dias,chamod.dias@example.edu,BSc AI and Data Science,2
+STU015,Nethmi,Abeysekara,nethmi.a@example.edu,BSc AI and Data Science,2

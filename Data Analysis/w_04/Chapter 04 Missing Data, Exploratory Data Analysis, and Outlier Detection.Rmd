@@ -1,0 +1,1413 @@
+---
+title: "Chapter 04: Missing Data, Exploratory Data Analysis, and Outlier Detection"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+## 1. Special Values in R
+
+```{r}
+NA
+NULL
+Inf
+-Inf
+NaN
+```
+
+## 2. Missing Values: NA
+
+```{r}
+NA + 1
+sum(c(NA, 1, 2))
+median(c(NA, 1, 2, 3), na.rm = TRUE)
+length(c(NA, 2, 3, 4))
+```
+
+### 2.1 Comparisons with Missing Values
+
+```{r}
+3 == NA
+NA == NA
+
+x <- c(3, NA, 8)
+is.na(x)
+x[is.na(x)]
+x[!is.na(x)]
+```
+
+### 2.2 Logical Operations Involving NA
+
+```{r logical-operations-with-na}
+TRUE | NA
+FALSE | NA
+FALSE & NA
+TRUE & NA
+```
+
+## 3. NULL in R
+
+```{r null-in-r}
+length(NULL)
+class(NULL)
+length(c(1, 2, NULL, 4))
+sum(c(1, 2, NULL, 4))
+
+x <- NULL
+c(x, 2)
+
+is.null(NULL)
+is.null(NA)
+
+student <- list(name = "A", mark = 70)
+student$mark <- NULL
+student
+```
+
+## 4. Infinite Values
+
+```{r infinite-values}
+pi / 0
+-pi / 0
+2 * Inf
+Inf - 1e10
+3 < -Inf
+Inf == Inf
+
+x <- c(1, Inf, -Inf, 4)
+is.infinite(x)
+is.finite(x)
+is.finite(c(1, NA, NaN, Inf, -Inf))
+```
+
+## 5. Undefined Numerical Values: NaN
+
+```{r nan-values}
+0 / 0
+Inf - Inf
+Inf / Inf
+NaN + 1
+exp(NaN)
+
+x <- c(1, NA, NaN, Inf)
+is.nan(x)
+is.na(x)
+is.na(NaN)
+is.nan(NA)
+```
+
+## 6. Missing-Data Mechanisms
+
+### 6.1 Missing Completely at Random
+
+```{r mcar-indicator}
+R_i <- c(1, 1, 0, 1, 0)
+R_i
+```
+
+### 6.2 Missing at Random
+
+```{r mar-indicator}
+observed <- c(TRUE, TRUE, FALSE, TRUE, FALSE)
+as.integer(observed)
+```
+
+### 6.3 Missing Not at Random
+
+```{r mnar-indicator}
+income <- c(50000, 75000, NA, 62000, NA)
+income_missing <- is.na(income)
+income_missing
+```
+
+## 7. Handling Missing Values
+
+### 7.1 Missing Values and Category Unknown
+
+```{r missing-vs-unknown-category}
+birthplace <- factor(
+  c("Colombo", "Kandy", "Unknown", NA),
+  levels = c("Colombo", "Kandy", "Unknown")
+)
+
+birthplace
+is.na(birthplace)
+table(birthplace, useNA = "ifany")
+```
+
+## 8. Removing Missing Values During Calculation
+
+```{r na-rm-calculations}
+age <- c(20, 10, NA)
+
+mean(age)
+mean(age, na.rm = TRUE)
+sum(age, na.rm = TRUE)
+prod(age, na.rm = TRUE)
+quantile(age, na.rm = TRUE)
+sd(age, na.rm = TRUE)
+
+sum(is.na(age))
+sum(!is.na(age))
+```
+
+## 9. Identifying Missing Values in Vectors
+
+```{r missing-values-in-vectors}
+age <- c(20, 10, NA)
+
+is.na(age)
+age[!is.na(age)]
+sum(is.na(age))
+mean(is.na(age))
+anyNA(age)
+```
+
+## 10. Missing Values in Data Frames
+
+```{r missing-values-in-data-frames}
+myData <- data.frame(
+  name = c("A", "B", "C"),
+  age = c(15, NA, 14)
+)
+
+myData
+is.na(myData)
+colSums(is.na(myData))
+rowSums(is.na(myData))
+sum(is.na(myData))
+mean(is.na(myData))
+```
+
+## 11. Complete Cases
+
+```{r complete-cases}
+complete.cases(myData)
+myData[complete.cases(myData), ]
+complete.cases(myData$age)
+
+complete_data <- na.omit(myData)
+complete_data
+attr(complete_data, "na.action")
+```
+
+## 12. Limitations of Complete-Case Analysis
+
+```{r complete-case-retained-proportion}
+mean(complete.cases(myData))
+```
+
+## 13. Imputation
+
+```{r imputation-indicator-template}
+x <- c(10, 20, NA, 40)
+x_was_missing <- is.na(x)
+x_was_missing
+```
+
+## 14. Mean Imputation
+
+```{r mean-imputation}
+x <- c(10, 20, 30, NA, 50, 60)
+x[is.na(x)] <- mean(x, na.rm = TRUE)
+x
+```
+
+### 14.1 Consequences of Mean Imputation
+
+```{r mean-imputation-consequences}
+original <- c(10, 20, 30, NA, 50, 60)
+mean_imputed <- original
+mean_imputed[is.na(mean_imputed)] <- mean(mean_imputed, na.rm = TRUE)
+
+c(
+  observed_mean = mean(original, na.rm = TRUE),
+  completed_mean = mean(mean_imputed),
+  observed_variance = var(original, na.rm = TRUE),
+  completed_variance = var(mean_imputed),
+  observed_sd = sd(original, na.rm = TRUE),
+  completed_sd = sd(mean_imputed)
+)
+```
+
+## 15. Median and Other Single-Value Imputation
+
+```{r mean-and-median-imputation}
+x <- c(10, 20, 30, NA, 50, 60)
+
+x_mean <- x
+x_mean[is.na(x_mean)] <- mean(x_mean, na.rm = TRUE)
+
+x_median <- x
+x_median[is.na(x_median)] <- median(x_median, na.rm = TRUE)
+
+x_mean
+x_median
+```
+
+### 15.1 Simple Imputation with Hmisc
+
+```{r hmisc-simple-imputation, eval=FALSE}
+if (!requireNamespace("Hmisc", quietly = TRUE)) {
+  install.packages("Hmisc")
+}
+
+x <- c(10, 20, 30, NA, 50, 60)
+mean_imputed <- Hmisc::impute(x, fun = mean)
+median_imputed <- Hmisc::impute(x, fun = median)
+
+mean_imputed
+median_imputed
+```
+
+## 16. Ratio Imputation
+
+### 16.1 Worked Example
+
+```{r ratio-imputation}
+x <- c(40, 60, NA, 100)
+y <- c(100, 150, 200, 250)
+
+missing_x <- is.na(x)
+R_hat <- sum(x[!missing_x]) / sum(y[!missing_x])
+x[missing_x] <- R_hat * y[missing_x]
+
+R_hat
+x
+```
+
+## 17. Hot-Deck Imputation
+
+### 17.1 Random Hot-Deck Imputation
+
+```{r random-hot-deck-function}
+random_hot_deck <- function(x) {
+  observed <- x[!is.na(x)]
+  missing <- is.na(x)
+
+  if (!any(missing)) {
+    return(x)
+  }
+
+  if (length(observed) == 0L) {
+    stop("At least one observed value is required.")
+  }
+
+  x[missing] <- sample(
+    observed,
+    size = sum(missing),
+    replace = TRUE
+  )
+
+  x
+}
+```
+
+```{r random-hot-deck-example}
+set.seed(4500)
+height <- women$height
+height[c(6, 9)] <- NA
+height_imputed <- random_hot_deck(height)
+height_imputed
+```
+
+```{r hmisc-random-hot-deck, eval=FALSE}
+set.seed(4500)
+height <- women$height
+height[c(6, 9)] <- NA
+height_imputed <- Hmisc::impute(height, "random")
+height_imputed
+```
+
+### 17.2 Stratified Hot-Deck Imputation
+
+```{r stratified-hot-deck}
+set.seed(4500)
+
+survey <- data.frame(
+  group = factor(c("A", "A", "A", "B", "B", "B")),
+  height = c(160, NA, 165, 175, 180, NA)
+)
+
+for (g in levels(survey$group)) {
+  group_rows <- survey$group == g
+  missing_rows <- group_rows & is.na(survey$height)
+  donors <- survey$height[group_rows & !is.na(survey$height)]
+
+  survey$height[missing_rows] <- sample(
+    donors,
+    size = sum(missing_rows),
+    replace = TRUE
+  )
+}
+
+survey
+```
+
+## 18. k-Nearest-Neighbour Imputation
+
+### 18.1 Gower Distance
+
+```{r gower-distance, eval=FALSE}
+if (!requireNamespace("cluster", quietly = TRUE)) {
+  install.packages("cluster")
+}
+
+gower_distance <- cluster::daisy(
+  iris,
+  metric = "gower"
+)
+
+as.matrix(gower_distance)[1:6, 1:6]
+```
+
+### 18.2 Implementation with VIM
+
+```{r vim-knn-imputation, eval=FALSE}
+if (!requireNamespace("VIM", quietly = TRUE)) {
+  install.packages("VIM")
+}
+
+set.seed(4500)
+iris_missing <- iris
+n <- nrow(iris_missing)
+
+for (j in seq_len(ncol(iris_missing))) {
+  rows <- sample(
+    seq_len(n),
+    size = 10,
+    replace = FALSE
+  )
+  iris_missing[rows, j] <- NA
+}
+
+colSums(is.na(iris_missing))
+
+iris_imputed <- VIM::kNN(
+  iris_missing,
+  k = 5
+)
+
+head(iris_imputed)
+```
+
+### 18.3 Choosing k
+
+```{r knn-sensitivity, eval=FALSE}
+iris_imputed_k3 <- VIM::kNN(iris_missing, k = 3)
+iris_imputed_k5 <- VIM::kNN(iris_missing, k = 5)
+iris_imputed_k7 <- VIM::kNN(iris_missing, k = 7)
+```
+
+## 19. Single and Multiple Imputation
+
+```{r multiple-imputation, eval=FALSE}
+if (!requireNamespace("mice", quietly = TRUE)) {
+  install.packages("mice")
+}
+
+set.seed(4500)
+multiple_imputations <- mice::mice(
+  iris_missing,
+  m = 5,
+  method = "pmm",
+  printFlag = FALSE
+)
+
+completed_data_1 <- mice::complete(multiple_imputations, 1)
+completed_data_2 <- mice::complete(multiple_imputations, 2)
+completed_data_3 <- mice::complete(multiple_imputations, 3)
+completed_data_4 <- mice::complete(multiple_imputations, 4)
+completed_data_5 <- mice::complete(multiple_imputations, 5)
+```
+
+## 20. Imputation Diagnostics
+
+```{r imputation-diagnostics}
+original <- c(10, 20, 30, NA, 50, 60)
+imputed_indicator <- is.na(original)
+
+completed <- original
+completed[imputed_indicator] <- mean(completed, na.rm = TRUE)
+
+c(
+  number_imputed = sum(imputed_indicator),
+  observed_mean = mean(original, na.rm = TRUE),
+  completed_mean = mean(completed),
+  observed_median = median(original, na.rm = TRUE),
+  completed_median = median(completed),
+  observed_sd = sd(original, na.rm = TRUE),
+  completed_sd = sd(completed)
+)
+
+imputed_indicator
+```
+
+## 21. Exploratory Data Analysis
+
+```{r eda-setup}
+data(iris)
+```
+
+## 22. Initial Inspection of a Dataset
+
+```{r initial-dataset-inspection}
+dim(iris)
+nrow(iris)
+ncol(iris)
+names(iris)
+```
+
+### 22.1 Inspecting Structure
+
+```{r inspect-structure}
+str(iris)
+```
+
+### 22.2 Inspecting Attributes
+
+```{r inspect-attributes}
+attributes(iris)
+```
+
+### 22.3 Viewing Rows
+
+```{r view-rows}
+head(iris)
+tail(iris)
+head(iris, 10)
+tail(iris, 10)
+```
+
+## 23. Exploring Individual Variables
+
+### 23.1 The summary Function
+
+```{r summary-function}
+summary(iris)
+```
+
+### 23.2 Measures of Central Location
+
+```{r central-location}
+mean(iris$Sepal.Length)
+median(iris$Sepal.Length)
+```
+
+### 23.3 Range and Quantiles
+
+```{r range-and-quantiles}
+range(iris$Sepal.Length)
+diff(range(iris$Sepal.Length))
+quantile(iris$Sepal.Length)
+quantile(
+  iris$Sepal.Length,
+  probs = c(0.10, 0.40, 0.70)
+)
+IQR(iris$Sepal.Length)
+```
+
+## 24. Histograms
+
+```{r histogram}
+hist(
+  iris$Sepal.Length,
+  main = "Distribution of Sepal Length",
+  xlab = "Sepal length",
+  ylab = "Frequency",
+  col = "lightblue",
+  border = "white"
+)
+```
+
+```{r histogram-more-bins}
+hist(
+  iris$Sepal.Length,
+  breaks = 20,
+  main = "Sepal Length with More Bins",
+  xlab = "Sepal length"
+)
+```
+
+## 25. Kernel Density Estimation
+
+```{r kernel-density-estimation}
+sepal_density <- density(iris$Sepal.Length)
+
+plot(
+  sepal_density,
+  main = "Kernel Density of Sepal Length",
+  xlab = "Sepal length",
+  ylab = "Density"
+)
+```
+
+```{r histogram-and-density}
+hist(
+  iris$Sepal.Length,
+  probability = TRUE,
+  main = "Histogram and Density",
+  xlab = "Sepal length",
+  col = "grey90",
+  border = "white"
+)
+
+lines(
+  density(iris$Sepal.Length),
+  col = "blue",
+  lwd = 2
+)
+```
+
+## 26. Categorical Frequencies
+
+```{r categorical-frequencies}
+species_frequency <- table(iris$Species)
+species_frequency
+prop.table(species_frequency)
+table(iris$Species, useNA = "ifany")
+```
+
+## 27. Pie Charts and Bar Charts
+
+```{r pie-chart}
+pie(
+  species_frequency,
+  main = "Iris Species"
+)
+```
+
+```{r bar-chart-frequency}
+barplot(
+  species_frequency,
+  main = "Frequency of Iris Species",
+  xlab = "Species",
+  ylab = "Frequency",
+  col = "lightblue"
+)
+```
+
+```{r bar-chart-proportion}
+barplot(
+  prop.table(species_frequency),
+  main = "Proportion of Iris Species",
+  xlab = "Species",
+  ylab = "Proportion",
+  ylim = c(0, 0.4)
+)
+```
+
+## 28. Boxplots
+
+```{r boxplot-sepal-length}
+boxplot(
+  iris$Sepal.Length,
+  main = "Boxplot of Sepal Length",
+  ylab = "Sepal length",
+  col = "lightgreen"
+)
+```
+
+```{r boxplot-fences}
+q1 <- quantile(iris$Sepal.Length, 0.25)
+q3 <- quantile(iris$Sepal.Length, 0.75)
+iqr <- IQR(iris$Sepal.Length)
+lower_fence <- q1 - 1.5 * iqr
+upper_fence <- q3 + 1.5 * iqr
+
+c(
+  lower_fence = lower_fence,
+  upper_fence = upper_fence
+)
+```
+
+## 29. Exploring Relationships Between Variables
+
+```{r numeric-variables}
+iris_numeric <- iris[, 1:4]
+```
+
+## 30. Covariance
+
+```{r covariance}
+cov(
+  iris$Sepal.Length,
+  iris$Petal.Length
+)
+
+cov(iris[, 1:4])
+```
+
+## 31. Correlation
+
+```{r correlation}
+cor(
+  iris$Sepal.Length,
+  iris$Petal.Length
+)
+
+cor(iris[, 1:4])
+```
+
+### 31.1 Handling Missing Pairs
+
+```{r correlation-missing-pairs}
+x <- c(1, 2, 3, NA, 5)
+y <- c(2, 4, 5, 8, 10)
+
+cor(x, y)
+cor(x, y, use = "complete.obs")
+```
+
+```{r correlation-matrix-missing-data}
+iris_numeric_missing <- iris[, 1:4]
+iris_numeric_missing[c(2, 10), 1] <- NA
+iris_numeric_missing[c(4, 15), 2] <- NA
+
+cor(
+  iris_numeric_missing,
+  use = "complete.obs"
+)
+
+cor(
+  iris_numeric_missing,
+  use = "pairwise.complete.obs"
+)
+```
+
+### 31.2 Correlation and Non-Linear Relationships
+
+```{r zero-linear-correlation-example}
+x <- seq(-2, 2, length.out = 200)
+y <- x^2
+
+cor(x, y)
+plot(x, y)
+```
+
+## 32. Grouped Summary Statistics
+
+```{r aggregate-grouped-summary}
+aggregate(
+  Sepal.Length ~ Species,
+  data = iris,
+  FUN = summary
+)
+
+aggregate(
+  Sepal.Length ~ Species,
+  data = iris,
+  FUN = mean
+)
+
+aggregate(
+  iris[, 1:4],
+  by = list(Species = iris$Species),
+  FUN = mean
+)
+```
+
+### 32.1 Equivalent Data-Frame Subsetting
+
+```{r group-summary-loop}
+species_levels <- levels(iris$Species)
+
+group_summary <- data.frame(
+  Species = species_levels,
+  Mean = NA_real_,
+  Median = NA_real_,
+  Minimum = NA_real_,
+  Maximum = NA_real_
+)
+
+for (i in seq_along(species_levels)) {
+  current_values <- iris$Sepal.Length[
+    iris$Species == species_levels[i]
+  ]
+
+  group_summary$Mean[i] <- mean(current_values)
+  group_summary$Median[i] <- median(current_values)
+  group_summary$Minimum[i] <- min(current_values)
+  group_summary$Maximum[i] <- max(current_values)
+}
+
+group_summary
+```
+
+## 33. Comparative Boxplots
+
+```{r comparative-boxplots}
+boxplot(
+  Sepal.Length ~ Species,
+  data = iris,
+  main = "Sepal Length by Species",
+  xlab = "Species",
+  ylab = "Sepal length",
+  col = c("lightblue", "lightgreen", "mistyrose")
+)
+```
+
+## 34. Scatterplots
+
+```{r scatterplot}
+with(
+  iris,
+  plot(
+    Sepal.Length,
+    Sepal.Width,
+    main = "Sepal Length and Sepal Width",
+    xlab = "Sepal length",
+    ylab = "Sepal width"
+  )
+)
+```
+
+### 34.1 Representing Groups
+
+```{r grouped-scatterplot}
+species_colours <- c(
+  "steelblue",
+  "darkorange",
+  "darkgreen"
+)
+
+with(
+  iris,
+  plot(
+    Sepal.Length,
+    Sepal.Width,
+    col = species_colours[Species],
+    pch = as.numeric(Species),
+    main = "Sepal Measurements by Species",
+    xlab = "Sepal length",
+    ylab = "Sepal width"
+  )
+)
+
+legend(
+  "topright",
+  legend = levels(iris$Species),
+  col = species_colours,
+  pch = seq_along(levels(iris$Species)),
+  bty = "n"
+)
+```
+
+## 35. Overplotting and Jitter
+
+```{r jittered-scatterplot}
+set.seed(4500)
+
+plot(
+  jitter(iris$Sepal.Length),
+  jitter(iris$Sepal.Width),
+  main = "Jittered Sepal Measurements",
+  xlab = "Jittered sepal length",
+  ylab = "Jittered sepal width"
+)
+```
+
+```{r transparent-scatterplot}
+plot(
+  iris$Sepal.Length,
+  iris$Sepal.Width,
+  col = rgb(0, 0, 1, alpha = 0.35),
+  pch = 19,
+  cex = 0.8,
+  xlab = "Sepal length",
+  ylab = "Sepal width"
+)
+```
+
+## 36. Scatterplot Matrices
+
+```{r scatterplot-matrix}
+pairs(
+  iris[, 1:4],
+  col = species_colours[iris$Species],
+  pch = 19,
+  main = "Pairwise Iris Measurements"
+)
+```
+
+## 37. Saving Graphics
+
+```{r save-pdf-graphic, eval=FALSE}
+pdf(
+  "myPlot.pdf",
+  width = 7,
+  height = 5
+)
+
+x <- 1:50
+plot(
+  x,
+  log(x),
+  type = "l",
+  xlab = "x",
+  ylab = "log(x)",
+  main = "Logarithmic Transformation"
+)
+
+dev.off()
+```
+
+```{r save-png-graphic, eval=FALSE}
+png(
+  "myPlot.png",
+  width = 1200,
+  height = 800,
+  res = 150
+)
+
+hist(
+  iris$Sepal.Length,
+  main = "Distribution of Sepal Length",
+  xlab = "Sepal length"
+)
+
+dev.off()
+```
+
+```{r close-all-graphics-devices, eval=FALSE}
+graphics.off()
+```
+
+## 38. Outlier Detection
+
+```{r outlier-data}
+set.seed(4500)
+x <- rnorm(100)
+```
+
+## 39. Univariate Outlier Detection Using Boxplots
+
+```{r boxplot-outlier-detection}
+boxplot.stats(x)
+boxplot.stats(x)$out
+
+boxplot(
+  x,
+  horizontal = TRUE,
+  main = "Univariate Outlier Screening",
+  xlab = "Observed value",
+  col = "lightblue"
+)
+```
+
+### 39.1 Obtaining Outlier Indices
+
+```{r outlier-indices-from-values}
+outlier_values <- boxplot.stats(x)$out
+outlier_index <- which(x %in% outlier_values)
+
+outlier_index
+x[outlier_index]
+```
+
+```{r outlier-indices-from-fences}
+q1 <- quantile(x, 0.25)
+q3 <- quantile(x, 0.75)
+iqr <- IQR(x)
+lower_fence <- q1 - 1.5 * iqr
+upper_fence <- q3 + 1.5 * iqr
+
+outlier_index <- which(
+  x < lower_fence |
+    x > upper_fence
+)
+
+outlier_index
+```
+
+## 40. Limitations of the Boxplot Rule
+
+```{r boxplot-rule-normal-simulation}
+set.seed(4500)
+large_normal_sample <- rnorm(10000)
+
+large_sample_outliers <- boxplot.stats(
+  large_normal_sample
+)$out
+
+length(large_sample_outliers)
+length(large_sample_outliers) / length(large_normal_sample)
+```
+
+## 41. Outliers in Multiple Variables
+
+```{r multiple-variable-outliers}
+set.seed(3147)
+
+df <- data.frame(
+  x = rnorm(100),
+  y = rnorm(100)
+)
+
+head(df)
+
+x_outliers <- which(
+  df$x %in% boxplot.stats(df$x)$out
+)
+
+y_outliers <- which(
+  df$y %in% boxplot.stats(df$y)$out
+)
+
+x_outliers
+y_outliers
+```
+
+### 41.1 Outliers in Both Variables
+
+```{r outliers-in-both-variables}
+outliers_both <- intersect(
+  x_outliers,
+  y_outliers
+)
+
+outliers_both
+df[outliers_both, ]
+
+plot(
+  df,
+  main = "Observations Flagged in Both Variables",
+  xlab = "x",
+  ylab = "y"
+)
+
+points(
+  df[outliers_both, , drop = FALSE],
+  col = "red",
+  pch = 3,
+  cex = 2,
+  lwd = 2
+)
+```
+
+### 41.2 Outliers in Either Variable
+
+```{r outliers-in-either-variable}
+outliers_either <- union(
+  x_outliers,
+  y_outliers
+)
+
+outliers_either
+df[outliers_either, ]
+
+plot(
+  df,
+  main = "Observations Flagged in Either Variable",
+  xlab = "x",
+  ylab = "y"
+)
+
+points(
+  df[outliers_either, , drop = FALSE],
+  col = "blue",
+  pch = 4,
+  cex = 1.6,
+  lwd = 2
+)
+```
+
+### 41.3 Multivariate Outlier Detection with Mahalanobis Distance
+
+```{r mahalanobis-distance}
+centre <- colMeans(df)
+covariance_matrix <- cov(df)
+
+distance_squared <- mahalanobis(
+  df,
+  center = centre,
+  cov = covariance_matrix
+)
+
+cutoff <- qchisq(
+  0.975,
+  df = ncol(df)
+)
+
+multivariate_outliers <- which(
+  distance_squared > cutoff
+)
+
+multivariate_outliers
+df[multivariate_outliers, ]
+```
+
+## 42. Outlier Investigation Workflow
+
+```{r outlier-sensitivity-analysis}
+model_with_all_data <- lm(y ~ x, data = df)
+model_without_flagged_data <- lm(
+  y ~ x,
+  data = df[-outliers_either, , drop = FALSE]
+)
+
+coef(model_with_all_data)
+coef(model_without_flagged_data)
+```
+
+## 43. Integrated Worked Example
+
+```{r student-data}
+student_data <- data.frame(
+  student_id = 101:110,
+  programme = factor(
+    c("AI", "AI", "DS", "DS", "AI", "DS", "AI", "DS", "AI", "DS")
+  ),
+  study_hours = c(8, 10, NA, 12, 9, 11, 45, 7, NA, 13),
+  mark = c(58, 65, 62, NA, 60, 70, 92, 55, 68, 73)
+)
+
+student_data
+```
+
+### 43.1 Initial Inspection
+
+```{r student-data-inspection}
+dim(student_data)
+str(student_data)
+summary(student_data)
+colSums(is.na(student_data))
+```
+
+### 43.2 Complete Cases
+
+```{r student-complete-cases}
+complete_students <- student_data[
+  complete.cases(
+    student_data[, c("study_hours", "mark")]
+  ),
+]
+
+complete_students
+```
+
+### 43.3 Median Imputation
+
+```{r student-median-imputation}
+student_data$study_hours_imputed <- is.na(
+  student_data$study_hours
+)
+
+student_data$mark_imputed <- is.na(
+  student_data$mark
+)
+
+student_data$study_hours[
+  student_data$study_hours_imputed
+] <- median(
+  student_data$study_hours,
+  na.rm = TRUE
+)
+
+student_data$mark[
+  student_data$mark_imputed
+] <- median(
+  student_data$mark,
+  na.rm = TRUE
+)
+
+student_data
+```
+
+### 43.4 Grouped Summaries
+
+```{r student-grouped-summaries}
+aggregate(
+  cbind(study_hours, mark) ~ programme,
+  data = student_data,
+  FUN = mean
+)
+```
+
+### 43.5 Correlation and Scatterplot
+
+```{r student-correlation-scatterplot}
+cor(
+  student_data$study_hours,
+  student_data$mark
+)
+
+plot(
+  student_data$study_hours,
+  student_data$mark,
+  col = as.numeric(student_data$programme),
+  pch = 19,
+  main = "Study Hours and Assessment Mark",
+  xlab = "Study hours",
+  ylab = "Assessment mark"
+)
+
+legend(
+  "bottomright",
+  legend = levels(student_data$programme),
+  col = seq_along(levels(student_data$programme)),
+  pch = 19,
+  bty = "n"
+)
+```
+
+### 43.6 Outlier Screening
+
+```{r student-outlier-screening}
+hours_outliers <- boxplot.stats(
+  student_data$study_hours
+)$out
+
+hours_outlier_rows <- which(
+  student_data$study_hours %in% hours_outliers
+)
+
+student_data[hours_outlier_rows, ]
+```
+
+```{r student-correlation-sensitivity}
+correlation_with_outlier <- cor(
+  student_data$study_hours,
+  student_data$mark
+)
+
+correlation_without_outlier <- cor(
+  student_data$study_hours[-hours_outlier_rows],
+  student_data$mark[-hours_outlier_rows]
+)
+
+c(
+  with_outlier = correlation_with_outlier,
+  without_outlier = correlation_without_outlier
+)
+```
+
+## 44. Common Misconceptions
+
+```{r common-misconception-checks}
+is.na(NA)
+is.null(NULL)
+is.na(NaN)
+is.nan(NaN)
+is.infinite(Inf)
+NA == NA
+TRUE | NA
+FALSE & NA
+```
+
+## 45. Lecturer Demonstration
+
+```{r lecturer-demonstration-sequence}
+special_values <- c(NA, NaN, Inf, -Inf)
+is.na(special_values)
+is.nan(special_values)
+is.infinite(special_values)
+is.finite(special_values)
+
+colSums(is.na(myData))
+complete.cases(myData)
+na.omit(myData)
+
+c(
+  observed_sd = sd(original, na.rm = TRUE),
+  mean_imputed_sd = sd(completed)
+)
+
+R_hat
+height_imputed
+
+str(iris)
+summary(iris)
+
+species_frequency
+cov(iris[, 1:4])
+cor(iris[, 1:4])
+
+group_summary
+outlier_index
+outliers_both
+outliers_either
+```
+
+## 46. Discussion Question Demonstrations
+
+```{r discussion-demonstrations}
+NA == NA
+TRUE | NA
+
+set.seed(4500)
+x_nonlinear <- seq(-2, 2, length.out = 200)
+y_nonlinear <- x_nonlinear^2
+cor(x_nonlinear, y_nonlinear)
+plot(x_nonlinear, y_nonlinear)
+```
+
+## 47. Practical Exercise
+
+### Part A: Special Values
+
+```{r practical-part-a}
+x <- c(10, NA, 25, NaN, Inf, 40)
+
+is.na(x)
+is.nan(x)
+is.infinite(x)
+is.finite(x)
+mean(x[is.finite(x)])
+```
+
+### Part B: Missing-Data Analysis
+
+```{r practical-part-b-data}
+students <- data.frame(
+  student_id = 1:6,
+  programme = factor(
+    c("AI", "DS", "AI", "DS", "AI", "DS")
+  ),
+  study_hours = c(8, NA, 10, 12, 7, 15),
+  mark = c(60, 68, NA, 75, 55, 82)
+)
+```
+
+```{r practical-part-b-missingness}
+colSums(is.na(students))
+rowSums(is.na(students))
+
+complete_students <- students[
+  complete.cases(students),
+]
+
+complete_students
+```
+
+```{r practical-part-b-imputation}
+study_hours_was_missing <- is.na(
+  students$study_hours
+)
+
+mark_was_missing <- is.na(
+  students$mark
+)
+
+summary_before <- summary(students)
+
+students$study_hours[
+  study_hours_was_missing
+] <- median(
+  students$study_hours,
+  na.rm = TRUE
+)
+
+students$mark[
+  mark_was_missing
+] <- median(
+  students$mark,
+  na.rm = TRUE
+)
+
+students$study_hours_imputed <- study_hours_was_missing
+students$mark_imputed <- mark_was_missing
+
+summary_after <- summary(students)
+
+summary_before
+summary_after
+students
+```
+
+### Part C: Data Exploration
+
+```{r practical-part-c-inspection}
+dim(iris)
+names(iris)
+str(iris)
+head(iris)
+summary(iris)
+```
+
+```{r practical-part-c-graphics}
+hist(
+  iris$Petal.Length,
+  main = "Distribution of Petal Length",
+  xlab = "Petal length",
+  col = "lightblue"
+)
+
+plot(
+  density(iris$Petal.Length),
+  main = "Density of Petal Length",
+  xlab = "Petal length"
+)
+```
+
+```{r practical-part-c-frequencies}
+species_frequency <- table(iris$Species)
+species_frequency
+prop.table(species_frequency)
+
+barplot(
+  species_frequency,
+  main = "Iris Species",
+  xlab = "Species",
+  ylab = "Frequency"
+)
+```
+
+```{r practical-part-c-relationships}
+cov(iris[, 1:4])
+cor(iris[, 1:4])
+
+aggregate(
+  Petal.Length ~ Species,
+  data = iris,
+  FUN = mean
+)
+
+boxplot(
+  Petal.Length ~ Species,
+  data = iris,
+  main = "Petal Length by Species",
+  xlab = "Species",
+  ylab = "Petal length"
+)
+
+plot(
+  iris$Petal.Length,
+  iris$Petal.Width,
+  col = as.numeric(iris$Species),
+  pch = 19,
+  xlab = "Petal length",
+  ylab = "Petal width"
+)
+
+pairs(
+  iris[, 1:4],
+  col = as.numeric(iris$Species),
+  pch = 19
+)
+```
+
+### Part D: Outliers
+
+```{r practical-part-d}
+set.seed(4500)
+z <- rnorm(100)
+
+z_statistics <- boxplot.stats(z)
+z_outlier_values <- z_statistics$out
+z_outlier_positions <- which(
+  z %in% z_outlier_values
+)
+
+z_statistics
+z_outlier_values
+z_outlier_positions
+
+boxplot(
+  z,
+  horizontal = TRUE,
+  main = "Potential Outliers",
+  xlab = "Observed value"
+)
+```

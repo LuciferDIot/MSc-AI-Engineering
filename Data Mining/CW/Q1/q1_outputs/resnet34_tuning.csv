@@ -1,0 +1,5 @@
+Config,LR,WeightDecay,Dropout,Loss,Alpha_p,Val Acc (%),Val QWK,Val Macro-F1 (%),Val OvR-AUC
+RN_A_Base_CE,0.0003,0.0001,0.2,ce_ls,0.0,75.04,0.5436,42.43,0.8093
+RN_B_StrongReg_CE,0.00015,0.01,0.4,ce_ls,0.0,73.67,0.428,25.71,0.7835
+RN_C_Focal_Smooth,0.00025,0.001,0.3,focal,0.25,73.27,0.5361,41.48,0.7924
+RN_D_HybridOrd,0.0002,0.001,0.3,hybrid,0.2,73.99,0.5571,38.01,0.7927

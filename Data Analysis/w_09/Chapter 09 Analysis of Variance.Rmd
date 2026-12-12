@@ -1,0 +1,325 @@
+---
+title: "Chapter 09: Analysis of Variance"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+
+
+```{r}
+library(tidyverse)
+library(broom)
+library(car)
+library(emmeans)
+```
+## 9.11
+
+```{r}
+headache <- tibble(
+  pain = c(
+    4, 5, 4, 3, 2, 4, 3, 4, 4,
+    6, 8, 4, 5, 4, 6, 5, 8, 6,
+    6, 7, 6, 6, 7, 5, 6, 5, 5
+  ),
+  drug = factor(rep(c("A", "B", "C"), each = 9))
+)
+
+headache
+
+mean(headache$pain)
+```
+
+## 9.11.1
+
+```{r}
+headache_summary <- headache |>
+  group_by(drug) |>
+  summarise(
+    n = n(),
+    mean_pain = mean(pain),
+    median_pain = median(pain),
+    standard_deviation = sd(pain),
+    variance = var(pain),
+    .groups = "drop"
+  )
+
+headache_summary
+
+car::leveneTest(pain ~ drug, data = headache )
+```
+
+## 9.11.2
+
+```{r}
+headache |>
+  ggplot(aes(x = drug, y = pain, fill = drug)) +
+  geom_boxplot(alpha = 0.65, show.legend = FALSE) +
+  geom_jitter(
+    width = 0.08,
+    size = 2,
+    alpha = 0.8,
+    show.legend = FALSE
+  ) +
+  stat_summary(
+    fun = mean,
+    geom = "point",
+    shape = 23,
+    size = 3,
+    fill = "white"
+  ) +
+  labs(
+    title = "Pain Scores by Drug Formulation",
+    x = "Drug formulation",
+    y = "Pain score"
+  ) +
+  theme_minimal()
+```
+
+## 9.11.3
+
+```{r}
+headache_model <- aov(pain ~ drug, data = headache)
+headache_model
+
+headache_anova <- headache_model |> 
+  tidy()
+
+headache_anova
+```
+
+## 9.11.4
+
+```{r}
+anova_components <- headache_model |> tidy()
+
+ss_between <- anova_components |>
+  filter(term == "drug") |>
+  pull(sumsq)
+
+ss_within <- anova_components |>
+  filter(term == "Residuals") |>
+  pull(sumsq)
+
+df_between <- anova_components |>
+  filter(term == "drug") |>
+  pull(df)
+
+ms_within <- anova_components |>
+  filter(term == "Residuals") |>
+  pull(meansq)
+
+ss_total <- ss_between + ss_within
+
+eta_squared <- ss_between / ss_total
+
+omega_squared <- (
+  ss_between - df_between * ms_within
+) / (ss_total + ms_within)
+
+tibble(
+  eta_squared = eta_squared,
+  omega_squared = omega_squared
+)
+```
+
+## 9.11.5
+
+```{r}
+headache_diagnostics <- headache_model |> augment()
+
+headache_diagnostics |>
+  select(
+    pain, drug, .fitted, .resid,
+    .std.resid, .hat, .cooksd
+  )
+
+headache_diagnostics |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point(size = 2.3) +
+  labs(
+    title = "Residuals versus Fitted Values",
+    x = "Fitted group mean",
+    y = "Residual"
+  ) +
+  theme_minimal()
+
+headache_diagnostics |>
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq() +
+  stat_qq_line(colour = "red") +
+  labs(
+    title = "Normal Q--Q Plot",
+    x = "Theoretical quantiles",
+    y = "Standardised residuals"
+  ) +
+  theme_minimal()
+```
+
+## 9.11.6
+
+```{r}
+bartlett.test(pain ~ drug, data = headache)
+
+car::leveneTest(pain ~ drug, data = headache)
+```
+
+## 9.12.1
+
+```{r}
+headache_tukey <- TukeyHSD(headache_model, conf.level = 0.95)
+
+headache_tukey
+
+headache_tukey_tidy <- headache_tukey |> 
+  tidy()
+
+headache_tukey_tidy
+```
+
+## 9.12.2
+
+```{r}
+pairwise.t.test(
+  x = headache$pain,
+  g = headache$drug,
+  p.adjust.method = "bonferroni",
+  pool.sd = TRUE
+)
+```
+
+## 9.12.3
+
+```{r}
+# Calculate estimated marginal means
+drug_means <- emmeans(
+  headache_model,
+  ~ drug
+)
+
+# Display group means
+drug_means
+
+planned_contrasts <- contrast(
+  drug_means,
+  method = list(
+    "A vs average of B and C" = c(1, -0.5, -0.5),
+    "B vs C" = c(0, 1, -1)
+  ),
+  adjust = "none"
+)
+
+summary(planned_contrasts)
+
+```
+
+## 9.13
+
+```{r}
+oneway.test(pain ~ drug, data = headache, var.equal = FALSE)
+
+oneway.test(pain ~ drug, data = headache, var.equal = TRUE)
+```
+
+## 9.14
+
+```{r}
+kruskal.test(pain ~ drug, data = headache)
+```
+
+## 9.15.1
+
+```{r}
+data("InsectSprays")
+
+insect_data <- InsectSprays |>
+  as_tibble() |>
+  mutate(spray = factor(spray))
+
+insect_summary <- insect_data |>
+  group_by(spray) |>
+  summarise(
+    n = n(),
+    mean_count = mean(count),
+    median_count = median(count),
+    standard_deviation = sd(count),
+    variance = var(count),
+    .groups = "drop"
+  )
+
+insect_summary
+
+insect_data |>
+  ggplot(aes(x = spray, y = count, fill = spray)) +
+  geom_boxplot(show.legend = FALSE) +
+  geom_jitter(
+    width = 0.08,
+    alpha = 0.7,
+    show.legend = FALSE
+  ) +
+  labs(
+    title = "Insect Counts by Spray",
+    x = "Spray",
+    y = "Insect count"
+  ) +
+  theme_minimal()
+```
+
+## 9.15.2
+
+```{r}
+insect_model <- aov(count ~ spray, data = insect_data)
+
+insect_model |> tidy()
+
+TukeyHSD(insect_model) |> tidy()
+```
+
+## 9.15.3
+
+```{r}
+bartlett.test(count ~ spray, data = insect_data)
+
+oneway.test(count ~ spray, data = insect_data, var.equal = FALSE)
+
+kruskal.test(count ~ spray, data = insect_data)
+```
+
+## 9.16
+
+```{r}
+fat_data <- tibble(
+  Fat1 = c(164, 172, 168, 177, 156, 195),
+  Fat2 = c(178, 191, 197, 182, 185, 177),
+  Fat3 = c(175, 193, 178, 171, 163, 176),
+  Fat4 = c(155, 166, 149, 164, 170, 168)
+) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "fat_type",
+    values_to = "fat_absorbed"
+  ) |>
+  mutate(fat_type = factor(fat_type))
+
+fat_data
+
+fat_data |>
+  ggplot(aes(x = fat_type, y = fat_absorbed, fill = fat_type)) +
+  geom_boxplot(show.legend = FALSE) +
+  geom_jitter(width = 0.08, show.legend = FALSE) +
+  labs(
+    title = "Fat Absorption by Fat Type",
+    x = "Fat type",
+    y = "Amount of fat absorbed"
+  ) +
+  theme_minimal()
+
+fat_model <- aov(fat_absorbed ~ fat_type, data = fat_data)
+
+fat_model |> tidy()
+
+TukeyHSD(fat_model) |> tidy()
+```
+

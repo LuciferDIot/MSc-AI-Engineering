@@ -1,0 +1,779 @@
+---
+title: "Chapter 03: R Functions, Tidyverse Data Import, and Control Flow"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+```{r setup, include=FALSE}
+# Wrap long code lines and console output so nothing runs past the page margin
+knitr::opts_chunk$set(
+  echo = TRUE,
+  tidy = TRUE,
+  tidy.opts = list(width.cutoff = 60),
+  message = FALSE,
+  warning = FALSE
+)
+options(width = 60)
+```
+
+## Loading the Tidyverse
+
+```{r}
+library(tidyverse)
+library(here)
+library(readxl)
+```
+
+## General Syntax: A One-Expression Function
+
+```{r}
+square <- function(x) {
+  x^2
+}
+
+square(4)
+```
+
+## Returning Values
+
+```{r}
+cube <- function(x) {
+  x^3
+}
+
+cube(3)
+```
+
+```{r}
+# NA_real_: built-in constant in R that represents a missing value (NA) of the numeric (double/floating-point) data type
+
+safe_reciprocal <- function(x) {
+  if (length(x) != 1 || is.na(x)) {return(NA_real_)}
+  if (x == 0) {return(NA_real_)}
+  1 / x
+}
+
+safe_reciprocal(4)
+safe_reciprocal(0)
+```
+
+## Exercise 1: Miles to Kilometers
+
+```{r}
+miles_to_km <- function(miles) {
+  Kilometers <- 1.6 * miles
+  cat( miles, "miles is", Kilometers, "Kilometers.")
+  invisible(Kilometers)
+  }
+
+miles_to_km(34)
+```
+
+```{r}
+distance_km <- miles_to_km(25)
+distance_km
+```
+
+## Adding Input Validation
+
+```{r}
+miles_to_km <- function(miles) {
+  if (!is.numeric(miles)) {stop("miles must be numeric.")}
+  if (any(is.na(miles))) {stop("miles must not contain missing values.")}
+  kilometres <- 1.6 * miles
+  tibble(
+    miles = miles,
+    kilometres = kilometres)
+}
+
+miles_to_km(c(1, 5, 10))
+```
+
+## Functions and Local Scope
+
+```{r}
+summarise_values <- function(x) {
+  x_mean <- mean(x)
+  x_sd <- sd(x)
+
+  tibble(
+    statistic = c("Mean", "Standard deviation"),
+    value = c(x_mean, x_sd)
+  )
+}
+
+summarise_values(1:10)
+exists("x_mean") #o check whether a variable named "x_mean" is currently defined and available in your R environment.
+```
+
+## Applying Functions Across Matrix Margins: Row-Wise and Column-Wise Means
+
+```{r}
+x <- cbind(
+  x1 = 2,
+  x2 = 1:3)
+
+x
+
+apply(x, MARGIN = 1, FUN = mean)
+apply(x, MARGIN = 2, FUN = mean)
+```
+
+```{r}
+rowMeans(x)
+colMeans(x)
+```
+
+## Passing Additional Arguments
+
+```{r}
+M <- matrix(
+  c(1, 2, NA, 4, 5, 6),
+  nrow = 2, byrow = TRUE
+)
+M
+apply(M, MARGIN = 1, FUN = mean, na.rm = TRUE)
+```
+
+## Anonymous Functions
+
+```{r}
+x <- cbind(
+  x1 = 2,
+  x2 = 1:3
+)
+x
+apply(x, MARGIN = 2, 
+      FUN = function(y) {
+        sd(y) / mean(y)}
+)
+```
+
+## Tidyverse Alternative (across())
+
+```{r}
+x_tbl <- tibble(
+  x1 = c(2, 2, 2),
+  x2 = 1:3
+)
+
+# across() applies the same function to multiple columns.
+# everything() selects every column in the tibble.
+
+x_tbl |>
+  summarise(
+    across(everything(), \(y) sd(y) / mean(y)) 
+  )
+```
+
+## Default Arguments
+
+```{r}
+add_values <- function(a, b = 1) {
+  a + b
+  }
+
+add_values(2, 3)
+add_values(2)
+```
+
+```{r}
+add_values(a = 2, b = 3)
+add_values(b = 3, a = 2)
+```
+
+## Exercise 2: A Reusable Boxplot Function
+
+```{r}
+my_boxplot <- function(x, colour = "yellow") {
+  tibble(value = x) |>
+    ggplot(aes(x = "", y = value)) +
+    geom_boxplot(fill = colour) +
+    labs(x = NULL, y = "Value") +
+    theme_minimal()
+}
+
+x <- 1:10
+
+my_boxplot(x, colour = "green")
+```
+
+```{r}
+my_boxplot(x)
+```
+
+```{r}
+plot_object <- my_boxplot(x, colour = "lightblue")
+
+plot_object + labs(title = "Distribution of Observed Values")
+```
+
+## Adding Further Arguments with ...
+
+```{r}
+my_boxplot <- function(x, colour = "yellow", ...) {
+  tibble(value = x) |>
+    ggplot(aes(x = "", y = value)) +
+    geom_boxplot(fill = colour, ...) +
+    labs(x = NULL, y = "Value") +
+    theme_minimal()
+}
+
+my_boxplot(x, colour = "lightgreen", width = 0.4, outlier.colour = "red")
+```
+
+```{r}
+my_boxplot <- function(x, colour = "yellow", 
+                       title = NULL,
+                        y_label = "Value", ...) {
+  tibble(value = x) |>
+    ggplot(aes(x = "", y = value)) +
+    geom_boxplot(fill = colour, ...) +
+    labs(title = title, x = NULL, y = y_label) +
+    theme_minimal()
+}
+
+my_boxplot(
+  x,
+  colour = "lightblue",
+  title = "My Boxplot",
+  y_label = "Observed value",
+  outlier.colour = "red"
+)
+```
+
+## Project-Based File Management: Inspecting the Working Directory
+
+```{r, eval=FALSE}
+getwd()
+```
+
+## Setting the Working Directory
+
+```{r, eval=FALSE}
+setwd("C:/Users/username/Documents/CMM703")
+
+getwd()
+```
+
+## Constructing Paths with here
+
+```{r, eval=FALSE}
+#install.packages("here")
+here()
+here::here("data", "student_results.csv") #The function does not read the CSV file. It only creates and returns the path to it. The arguments supplied to here() represent path components below the project root.
+```
+
+## Listing Files
+
+```{r, eval=FALSE}
+list.files() # List items in the current working directory
+list.files("data") # List items inside the data folder
+list.files("data", pattern = "\\.csv$", full.names = TRUE) # List only CSV files and return their paths
+
+# here , \\. matches a literal full stop, csv matches the letters csv, $ means the end of the file name
+
+# full.names = TRUE, tells R to include the directory path with each file name.
+```
+
+```{r, eval=FALSE}
+available_files <- tibble(
+  file_path = list.files("data", full.names = TRUE)
+)
+
+available_files
+```
+
+## Saving Objects and Workspaces
+
+```{r, eval=FALSE}
+save.image("lec03_workspace.RData") # This command saves all objects currently stored in the Global Environment to a file named week03_workspace.RData. This may include tibbles, vectors, lists, functions, and fitted models.
+```
+
+```{r, eval=FALSE}
+load("week03_workspace.RData")
+```
+
+```{r, eval=FALSE}
+save(x, my_boxplot, file = "week03_objects.RData")
+```
+
+```{r, eval=FALSE}
+saveRDS(x, "x_values.rds")
+
+x_copy <- readRDS("x_values.rds")
+x_copy
+```
+
+## Importing Text Files
+
+```{r, eval=FALSE}
+text_data <- readr::read_table("data/dataText.txt")
+
+text_data
+```
+
+```{r, eval=FALSE}
+text_data <- readr::read_table(
+  "data/dataText_New.txt",
+  col_names = FALSE
+)
+
+text_data
+```
+
+```{r, eval=FALSE}
+text_data <- readr::read_table(
+  "data/dataText_New.txt",
+  col_names = c("id", "name", "age", "mark", "grade")
+)
+text_data
+```
+
+## Importing CSV Files
+
+```{r, eval=FALSE}
+computer_data <- readr::read_csv("data/dataCSV.csv")
+
+computer_data
+```
+
+## Specifying Missing-Value Codes
+
+```{r, eval=FALSE}
+computer_data <- readr::read_csv(
+  "data/dataCSV.csv",
+  na = c("", "NA", "N/A", ".")
+)
+computer_data
+```
+
+## Specifying Column Types
+
+```{r, eval=FALSE}
+computer_data <- readr::read_csv(
+  "data/dataCSV.csv",
+  col_types = cols(
+    ID = col_integer(),
+    Name = col_character(),
+    Time = col_double()
+  )
+)
+computer_data
+```
+
+## Importing Other Delimited Files
+
+```{r, eval=FALSE}
+tab_data <- readr::read_tsv("data/results.tsv")
+tab_data
+```
+
+```{r, eval=FALSE}
+semicolon_data <- readr::read_delim(
+  "data/results.txt",
+  delim = ";"
+)
+semicolon_data
+```
+
+## Unequal Row Lengths and Import Problems
+
+```{r, eval=FALSE}
+problem_computer_data <- readr::read_csv("data/Prob_data.csv")
+problem_computer_data
+readr::problems(problem_computer_data)
+```
+
+## Importing Excel Workbooks
+
+```{r, eval=FALSE}
+#install.packages("readxl")
+```
+
+```{r, eval=FALSE}
+#library(readxl)
+```
+
+```{r, eval=FALSE}
+excel_data <- readxl::read_excel(
+  "data/attendance.xlsx",
+  sheet = 1
+)
+
+excel_data
+```
+
+```{r, eval=FALSE}
+excel_data <- readxl::read_excel(
+  "data/dataExcel.xlsx",
+  sheet = "Results",
+  na = c("", "NA", "N/A")
+)
+```
+
+```{r, eval=FALSE}
+readxl::excel_sheets("data/dataExcel.xlsx")
+```
+
+```{r, eval=FALSE}
+excel_data <- readxl::read_excel(
+  "data/dataExcel.xlsx",
+  sheet = "Results",
+  range = "A1:D100"
+)
+```
+
+## Inspecting Imported Data
+
+```{r, eval=FALSE}
+
+computer_data_practice <- readxl::read_excel("data/computer_data_practice.xlsx")
+computer_data_practice
+
+computer_data_practice |> 
+  glimpse()
+
+computer_data_practice |> 
+  slice_head(n = 6)
+
+computer_data_practice |> 
+  slice_tail(n = 6)
+
+computer_data_practice |>
+  summarise(
+    observations = n(),
+    variables = ncol(computer_data_practice)
+  )
+```
+
+## Counting Missing Values
+
+```{r, eval=FALSE}
+computer_data_practice |>
+  summarise(
+    across(everything(), 
+           \(x) sum(is.na(x)))
+  )
+```
+
+## Counting Distinct Values
+
+```{r, eval=FALSE}
+computer_data_practice |>
+  summarise(
+    across(everything(), n_distinct)
+  )
+```
+
+## Identifying Duplicate Records
+
+```{r, eval=FALSE}
+computer_data_practice |>
+  count(across(everything())) |>
+  filter(n > 1)
+```
+
+```{r, eval=FALSE}
+computer_data_practice |>
+  count(ID) |>
+  filter(n > 1)
+```
+
+## Validating Imported Data
+
+```{r}
+validate_computer_data <- function(data) {
+  required_columns <- c("ID", "Name", "Time")
+
+  missing_columns <- setdiff(
+    required_columns,
+    names(data)
+  )
+
+  if (length(missing_columns) > 0) {
+    stop(
+      "Missing columns: ",
+      paste(missing_columns, collapse = ", ")
+    )
+  }
+
+  if (anyDuplicated(data$ID) > 0) {
+    stop("ID must contain unique values.")
+  }
+
+  if (any(is.na(data$Name))) {
+    stop("Name must not contain missing values.")
+  }
+
+  invalid_time <- (
+    !is.na(data$Time) &
+      data$Time < 0
+  )
+
+  if (any(invalid_time)) {
+    stop("Time must not contain negative values.")
+  }
+
+  TRUE
+}
+computer_data_practice <- read_excel("data/computer_data_practice.xlsx")
+validate_computer_data(computer_data_practice)
+```
+
+```{r}
+validation_report <- function(data) {
+  tibble(
+    check = c(
+      "ID is unique",
+      "Name is complete",
+      "Time is non-negative"
+    ),
+    passed = c(
+      anyDuplicated(data$ID) == 0,
+      !any(is.na(data$Name)),
+      !any(!is.na(data$Time) & data$Time < 0)
+    )
+  )
+}
+validation_report(computer_data_practice)
+```
+
+## Conditional Execution: The if Statement
+
+```{r}
+x <- 5
+
+if (x > 0) {
+  print("Positive number")
+}
+```
+
+## The if-else Statement
+
+```{r}
+x <- -5
+
+if (x >= 0) {
+  print("Non-negative number")
+  } else {
+  print("Negative number")
+  }
+```
+
+## Multiple Conditions
+
+```{r}
+classify_number <- function(x) {
+  if (length(x) != 1 || is.na(x)) {
+    return("Invalid input")
+  }
+
+  if (x < 0) {
+    "Negative number"
+  } else if (x > 0) {
+    "Positive number"
+  } else {
+    "Zero"
+  }
+}
+
+classify_number(-4)
+classify_number(0)
+classify_number(7)
+```
+
+## Vector Conditions
+
+```{r}
+x <- c(-1, 2, 3)
+
+any(x > 0)
+all(x > 0)
+```
+
+## Vectorised Conditional Transformation
+
+```{r}
+values <- tibble(x = c(-2, 0, 5))
+
+values |>
+  mutate(category = if_else(x >= 0, "Non-negative", "Negative"))
+```
+
+```{r}
+values |>
+  mutate(
+    category = case_when(
+      x < 0 ~ "Negative",
+      x > 0 ~ "Positive",
+      .default = "Zero"
+    )
+  )
+```
+
+## The for Loop: Iterating Over a Sequence
+
+```{r}
+for (i in 1:5) {
+  print(i)
+}
+```
+
+## Iterating Over Values
+
+```{r}
+age <- c(10, 15, 20, 25)
+
+for (current_age in age) {
+  print(paste("Age is:", current_age))
+}
+```
+
+## Iterating Over Indices
+
+```{r}
+x <- c(2, 4, 6, 8)
+squared <- numeric(length(x))
+squared
+for (i in seq_along(x)) {
+  squared[i] <- x[i]^2
+}
+
+squared
+```
+
+## Functional Iteration with purrr
+
+```{r}
+x <- c(2, 4, 6, 8)
+
+squared <- map_dbl(x, \(value) value^2)
+
+squared
+```
+
+## Using next
+
+```{r}
+x <- 1:5
+
+for (value in x) {
+  if (value == 3) {
+    next
+  }
+
+  print(value)
+}
+```
+
+## Printing Odd Numbers
+
+```{r}
+for (i in 1:10) {
+  if (i %% 2 == 0) {
+    next
+  }
+
+  print(i)
+}
+```
+
+## Using break
+
+```{r}
+x <- 1:5
+
+for (value in x) {
+  if (value == 3) {
+    break
+  }
+
+  print(value)
+}
+```
+
+## The while Loop
+
+```{r}
+i <- 1
+
+while (i < 6) {
+  print(i)
+  i <- i + 1
+}
+```
+
+## Iterative Example: Approximating the Square Root
+
+```{r}
+# Set the initial estimate for the square root of 2
+estimate <- 1
+
+# Initialise the difference between consecutive estimates
+# Inf ensures that the while loop runs at least once
+difference <- Inf
+
+# Set the required accuracy
+# The loop stops when the difference is smaller than 0.000001
+tolerance <- 1e-6
+
+# Create a counter to record the number of iterations
+iteration <- 0
+
+# Set a safety limit to prevent an infinite loop
+maximum_iterations <- 1000
+
+
+# Repeat the calculation while:
+# 1. the difference is greater than the tolerance, AND
+# 2. the maximum number of iterations has not been reached
+while (difference > tolerance && iteration < maximum_iterations) {
+  
+  # Calculate an improved estimate of sqrt(2)
+  # This is the Newton-Raphson update formula:
+  # new estimate = 1/2 * (current estimate + 2/current estimate)
+  new_estimate <- 0.5 * (estimate + 2 / estimate)
+  
+  # Calculate the absolute difference between the
+  # new estimate and the previous estimate
+  difference <- abs(new_estimate - estimate)
+  
+  # Replace the previous estimate with the improved estimate
+  estimate <- new_estimate
+  
+  # Increase the iteration counter by 1
+  iteration <- iteration + 1
+}
+
+
+# Create a tibble containing the final results
+tibble(
+  
+  # Final approximation of sqrt(2)
+  estimate = estimate,
+  
+  # Number of iterations required
+  iterations = iteration,
+  
+  # Difference between the final two consecutive estimates
+  final_difference = difference
+)
+```
+
+## The repeat Loop
+
+```{r}
+x <- 1
+
+repeat {
+  print(x)
+  x <- x + 1
+
+  if (x == 3) {
+    break
+  }
+}
+```

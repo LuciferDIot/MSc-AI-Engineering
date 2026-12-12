@@ -1,0 +1,5 @@
+Strategy,Val Accuracy (%),Val QWK,Val Macro-F1 (%),Severe (3+4) Recall (%),Best Epoch
+L0_Unweighted_CE,77.2,0.5892,45.48,48.1,5
+L1_Inverse_Weighted_CE,58.83,0.4707,39.19,77.22,3
+L2_Smoothed_Focal,74.54,0.5725,46.25,59.92,5
+L3_Hybrid_Ordinal,65.0,0.6364,34.54,71.31,5

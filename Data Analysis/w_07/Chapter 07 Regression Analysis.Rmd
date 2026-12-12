@@ -1,0 +1,1008 @@
+---
+title: "Chapter 07: Regression Analysis"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+```{r setup, include=FALSE}
+# Global chunk options: show code, and display output beneath each chunk
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# Packages used throughout the notes
+library(tidyverse)   # data manipulation (dplyr, tidyr, purrr, tibble) and ggplot2
+library(broom)       # tidy(), glance(), augment() for model output
+
+# Packages used via the pkg:: prefix (install first if required):
+# install.packages(c("car", "lmtest", "MASS", "ResourceSelection"))
+```
+
+# 5 Simple Linear Regression Example
+
+## Data: house size and selling price
+
+```{r houses-data}
+# Size in square feet; price in thousands of dollars
+houses <- tibble(
+  size  = c(1400, 1600, 1700, 1875, 1100, 1550, 2350, 2450, 1425, 1700),
+  price = c(245, 312, 279, 308, 199, 219, 405, 324, 319, 255)
+)
+
+houses
+```
+
+## 5.1 Visualising the relationship
+
+```{r houses-plot}
+# Always inspect the scatterplot before fitting a model
+houses |>
+  ggplot(aes(x = size, y = price)) +
+  geom_point(size = 2.5, colour = "steelblue") +                 # observed data
+  geom_smooth(method = "lm", formula = y ~ x,                    # least-squares line
+              se = TRUE, colour = "darkred") +                   # with confidence band
+  labs(title = "House Price and House Size",
+       x = "House size in square feet",
+       y = "Price in thousands of dollars") +
+  theme_minimal()
+```
+
+## 5.2 Fitting the model
+
+```{r houses-fit}
+# Fit price = b0 + b1 * size
+house_model <- lm(price ~ size, data = houses)
+
+# Full summary: coefficients, R-squared, F-test, etc.
+summary(house_model)
+```
+
+## 5.3 Tidy model output
+
+```{r houses-tidy}
+# One row per coefficient, with 95% confidence intervals
+house_coefficients <- house_model |>
+  tidy(conf.int = TRUE, conf.level = 0.95)
+house_coefficients
+
+# One-row model-level summary (R2, adjusted R2, sigma, F-test, AIC, etc.)
+house_fit <- house_model |> glance()
+house_fit
+```
+
+# 8 Fitted Values and Residuals
+
+```{r houses-augment}
+# augment() adds fitted values, residuals, leverage, Cook's distance, etc.
+house_diagnostics <- house_model |> 
+  augment()
+
+house_diagnostics |>
+  select(size, price, .fitted, .resid, .hat, .std.resid, .cooksd)
+```
+
+# 10 Coefficient of Determination
+
+```{r houses-r2}
+# R2, adjusted R2, residual standard error (sigma), F statistic and its p-value
+house_model |>
+  glance() |>
+  select(r.squared, adj.r.squared, sigma, statistic, p.value)
+```
+
+# 13 Inference for a Regression Slope
+
+```{r houses-slope-inference}
+# t-test and 95% CI for the slope (H0: beta1 = 0)
+house_model |>
+  tidy(conf.int = TRUE) |>
+  filter(term == "size")
+```
+
+# 14 Multiple Regression Example
+
+```{r mtcars-data}
+# Convert the row names of mtcars into a column called "car"
+mtcars
+
+car_data <- mtcars |>
+  rownames_to_column(var = "car") |>
+  as_tibble()
+car_data
+
+```
+
+```{r mtcars-multiple-model}
+# mpg modelled on displacement, horsepower, weight and rear-axle ratio
+multiple_model <- lm(mpg ~ disp + hp + wt + drat, data = car_data)
+
+# Coefficient table with confidence intervals
+multiple_model |> 
+  tidy(conf.int = TRUE)
+
+# Model-level summaries
+multiple_model |> 
+  glance()
+```
+
+# 15 Overall Regression F-Test
+
+```{r overall-f-test}
+# Overall F-statistic, its p-value, and the degrees of freedom
+multiple_model |>
+  glance() |>
+  select(statistic, p.value, df, df.residual)
+```
+
+# 16 Confidence Intervals for Coefficients
+
+```{r coefficient-cis}
+# Estimates, standard errors, 95% CIs and p-values
+multiple_model |>
+  tidy(conf.int = TRUE, conf.level = 0.95) |>
+  select(term, estimate, std.error, conf.low, conf.high, p.value)
+```
+
+# 17 Multicollinearity
+
+```{r vif}
+# Variance inflation factors (guidelines: >5 investigate, >10 serious)
+car::vif(multiple_model)
+```
+
+# 18 Model Selection
+
+## 18.1 Backward stepwise selection
+
+```{r backward-selection}
+# Start from the full model
+full_model <- lm(mpg ~ disp + hp + wt + drat, data = car_data)
+
+# Remove predictors step by step using AIC (trace = 0 suppresses step output)
+backward_model <- step(full_model, direction = "backward", trace = 0)
+
+backward_model |> tidy()
+backward_model |> glance()
+```
+
+## 18.2 Forward stepwise selection
+
+```{r forward-selection}
+# Start from the intercept-only model
+intercept_model <- lm(mpg ~ 1, data = car_data)
+
+# Add predictors step by step; scope defines the smallest and largest models
+forward_model <- step(
+  intercept_model,
+  scope = list(lower = ~ 1, upper = ~ disp + hp + wt + drat),
+  direction = "forward",
+  trace = 0
+)
+
+forward_model |> tidy()
+```
+
+# 19 Fitting a Model to a Subset
+
+```{r subset-model}
+# Fit the model using only the first 20 cars (document why in a real analysis)
+subset_model <- car_data |>
+  slice_head(n = 20) |>
+  lm(mpg ~ disp, data = _)      # "_" is the native pipe placeholder
+subset_model
+subset_model |> tidy(conf.int = TRUE)
+subset_model |> glance()
+```
+
+# 20 Polynomial Regression
+
+```{r cubic-disp}
+# Cubic polynomial in displacement; raw = TRUE uses X, X^2, X^3 directly
+# (the default gives orthogonal polynomials, which are numerically stabler)
+cubic_disp_model <- lm(
+  mpg ~ poly(disp, degree = 3, raw = TRUE),
+  data = car_data
+)
+
+cubic_disp_model |> tidy()
+```
+
+# 21 Polynomial Regression Example
+
+```{r population-data}
+# Population values for 1959-1969
+population_data <- tibble(
+  year = 1959:1969,
+  population = c(4835, 4970, 5085, 5160, 5310, 5260,
+                 5235, 5255, 5235, 5210, 5175)
+) |>
+  mutate(centred_year = year - 1964)   # centring reduces numerical problems
+
+population_data
+```
+
+## 21.1 Visualising the pattern
+
+```{r population-plot}
+population_data |>
+  ggplot(aes(x = centred_year, y = population)) +
+  geom_point(size = 2.5) +
+  geom_line() +
+  labs(title = "Population over Time",
+       x = "Year centred at 1964", y = "Population") +
+  theme_minimal()
+```
+
+## 21.2 Fitting competing models
+
+```{r population-models}
+# Linear model
+linear_model <- lm(population ~ centred_year, data = population_data)
+
+# Quadratic model (I() protects the arithmetic inside the formula)
+quadratic_model <- lm(
+  population ~ centred_year + I(centred_year^2),
+  data = population_data
+)
+
+# Cubic model
+cubic_model <- lm(
+  population ~ centred_year + I(centred_year^2) + I(centred_year^3),
+  data = population_data
+)
+
+# Compare the three models side by side
+model_comparison <- tibble(
+  model = c("Linear", "Quadratic", "Cubic"),
+  fit   = list(linear_model, quadratic_model, cubic_model)
+) |>
+  mutate(model_summary = map(fit, glance)) |>   # glance() on each fitted model
+  unnest(model_summary) |>
+  select(model, r.squared, adj.r.squared, sigma, AIC)
+
+model_comparison
+```
+
+## 21.3 Nested-model comparison
+
+```{r partial-f-test}
+# Partial F-test: does the cubic term improve on the quadratic model?
+anova(quadratic_model, cubic_model) |> 
+  tidy()
+```
+
+## 21.4 Visual comparison
+
+```{r population-prediction-grid}
+# Fine grid of x values so the fitted curves look smooth
+prediction_grid <- tibble(
+  centred_year = seq(min(population_data$centred_year),
+                     max(population_data$centred_year),
+                     length.out = 200)
+) |>
+  mutate(
+    linear    = predict(linear_model,    newdata = pick(centred_year)),
+    quadratic = predict(quadratic_model, newdata = pick(centred_year)),
+    cubic     = predict(cubic_model,     newdata = pick(centred_year))
+  ) |>
+  pivot_longer(cols = c(linear, quadratic, cubic),
+               names_to = "model", values_to = "fitted_population")
+
+# Overlay the three fitted curves on the observed data
+population_data |>
+  ggplot(aes(x = centred_year, y = population)) +
+  geom_point(size = 2.5) +
+  geom_line(data = prediction_grid,
+            aes(y = fitted_population, colour = model),
+            linewidth = 0.9) +
+  labs(title = "Comparison of Polynomial Models",
+       x = "Year centred at 1964", y = "Population",
+       colour = "Model") +
+  theme_minimal()
+```
+
+# 22 Transforming Variables
+
+```{r journal-data}
+# Number of online academic journals over seven years
+journal_data <- tibble(
+  year = 1:7,
+  journals = c(27, 36, 45, 181, 306, 1093, 2459)
+)
+journal_data
+```
+
+## 22.1 Original scale
+
+```{r journal-original-plot}
+journal_data |>
+  ggplot(aes(x = year, y = journals)) +
+  geom_point(size = 2.5) +
+  geom_line() +
+  labs(title = "Number of Online Journals",
+       x = "Year", y = "Number of journals") +
+  theme_minimal()
+```
+
+## 22.2 Log-transformed scale
+
+```{r journal-log-plot}
+# Base-10 log turns the exponential growth into an approximately straight line
+journal_data |>
+  mutate(log_journals = log10(journals)) |>
+  ggplot(aes(x = year, y = log_journals)) +
+  geom_point(size = 2.5) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(title = "Log-Transformed Number of Journals",
+       x = "Year", y = "log10(number of journals)") +
+  theme_minimal()
+```
+
+## 22.3 Comparing models
+
+```{r journal-models}
+# Model on the original scale versus model on the log10 scale
+original_model <- lm(journals ~ year, data = journal_data)
+log_model      <- lm(log10(journals) ~ year, data = journal_data)
+
+summary(original_model)
+summary(log_model)
+
+# Note: R2 values are on different response scales, so interpret with care
+bind_rows(
+  glance(original_model) |> 
+    mutate(model = "Original response"),
+  glance(log_model)      |> 
+    mutate(model = "Log response")) |>
+  select(model, r.squared, adj.r.squared, sigma)
+
+
+```
+```{r}
+#compare prediction errors on the original scale.
+
+# Predictions from original model
+journal_data <- journal_data |>
+  mutate(
+    predicted_original = predict(original_model),
+
+    predicted_log = predict(log_model),
+
+    predicted_log_back = 10^predicted_log
+  )
+
+journal_data
+
+# RMSE on original scale
+rmse <- function(actual, predicted) {
+  sqrt(mean((actual - predicted)^2))
+}
+
+comparison <- tibble(
+  Model = c("Original", "Log-transformed"),
+  RMSE = c(
+    rmse(
+      journal_data$journals,
+      journal_data$predicted_original
+    ),
+    rmse(
+      journal_data$journals,
+      journal_data$predicted_log_back
+    )
+  )
+)
+
+comparison
+```
+
+```{r}
+
+#Compare the two fitted relationships visually
+
+journal_data |>
+  mutate(
+    predicted_original = predict(original_model),
+    predicted_log = 10^predict(log_model)
+  ) |>
+  ggplot(aes(x = year, y = journals)) +
+
+  geom_point(size = 2.5) +
+
+  geom_line(
+    aes(y = predicted_original, colour = "Original model"),
+    linewidth = 1
+  ) +
+
+  geom_line(
+    aes(y = predicted_log, colour = "Log-transformed model"),
+    linewidth = 1
+  ) +
+
+  labs(
+    title = "Comparison of Fitted Regression Models",
+    x = "Year",
+    y = "Number of journals",
+    colour = "Model"
+  ) +
+
+  theme_minimal()
+```
+
+
+# 23 Box–Cox Transformation
+
+```{r boxcox}
+set.seed(100)   # reproducible simulated data
+
+# Simulate data whose response needs a power transformation
+boxcox_data <- tibble(
+  x = 10:100,
+  error = rnorm(length(x), sd = 5)
+) |>
+  mutate(y = (x + error)^(-1 / 1.5))
+
+boxcox_data
+plot(boxcox_data$x, boxcox_data$y)
+
+# Fit an initial model and profile the Box-Cox log-likelihood over lambda
+initial_model <- lm(y ~ x, data = boxcox_data)
+summary(initial_model)
+boxcox_result <- MASS::boxcox(initial_model)
+
+# Lambda that maximises the profile log-likelihood
+best_lambda <- boxcox_result$x[which.max(boxcox_result$y)]
+best_lambda
+```
+
+```{r boxcox-transformed-fit}
+# Apply the Box-Cox transformation using the estimated lambda
+boxcox_data <- boxcox_data |>
+  mutate(
+    transformed_y = if (abs(best_lambda) < 1e-8) {
+      log(y)
+    } else {
+      (y^best_lambda - 1) / best_lambda
+    }
+  )
+boxcox_data 
+
+# Fit and summarise the model on the transformed response
+transformed_model <- lm(transformed_y ~ x, data = boxcox_data)
+summary(transformed_model)
+glance(transformed_model)
+
+#Original response against the predictor
+ggplot(boxcox_data, aes(x = x, y = y)) +
+  geom_point() +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE
+  ) +
+  labs(
+    title = "Original Response versus X",
+    x = "X",
+    y = "Original response (Y)"
+  ) +
+  theme_minimal()
+
+
+ggplot(boxcox_data, aes(x = x, y = transformed_y)) +
+  geom_point() +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE
+  ) +
+  labs(
+    title = "Box-Cox Transformed Response versus X",
+    x = "X",
+    y = "Transformed response"
+  ) +
+  theme_minimal()
+```
+
+# 24 Residual Diagnostics
+
+## 24.1 Residuals versus fitted values
+
+```{r diag-resid-fitted}
+# Fitted values, residuals and influence measures for the multiple model
+multiple_diagnostics <- multiple_model |> 
+  augment()
+
+# Look for curvature (wrong functional form) or a funnel (non-constant variance)
+multiple_diagnostics |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point(size = 2, alpha = 0.75) +
+  geom_smooth(method = "loess", formula = y ~ x,
+              se = FALSE, colour = "red") +
+  labs(title = "Residuals versus Fitted Values",
+       x = "Fitted value", y = "Residual") +
+  theme_minimal()
+
+```
+
+## 24.2 Normal quantile plot
+
+```{r diag-qq}
+# Strong systematic departures from the line suggest non-normal residuals
+multiple_diagnostics |>
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq() +
+  stat_qq_line(colour = "red") +
+  labs(title = "Normal Q-Q Plot",
+       x = "Theoretical normal quantiles",
+       y = "Standardised residuals") +
+  theme_minimal()
+
+shapiro.test(residuals(multiple_model))
+```
+
+## 24.3 Scale–location plot
+
+```{r diag-scale-location}
+# A trend here indicates changing residual spread (heteroscedasticity)
+multiple_diagnostics |>
+  mutate(sqrt_abs_residual = sqrt(abs(.std.resid))) |>
+  ggplot(aes(x = .fitted, y = sqrt_abs_residual)) +
+  geom_point(alpha = 0.75) +
+  geom_smooth(method = "loess", formula = y ~ x,
+              se = FALSE, colour = "red") +
+  labs(title = "Scale-Location Plot",
+       x = "Fitted value",
+       y = "Square root of |standardised residual|") +
+  theme_minimal()
+```
+
+# 25 Testing Non-Constant Variance
+
+```{r bptest}
+# Breusch-Pagan test: H0 = constant error variance
+lmtest::bptest(multiple_model)
+```
+
+# 26 Testing Residual Autocorrelation
+
+```{r dwtest}
+# Durbin-Watson test: values near 2 suggest no first-order autocorrelation
+lmtest::dwtest(multiple_model)
+```
+
+# 27 Outliers, Leverage, and Influence
+
+## 27.1 Studentised residuals
+
+```{r influence-data}
+# Combine augment() output with externally studentised residuals,
+# sorted from the most to the least unusual response
+car_data
+influence_data <- multiple_model |>
+  augment() |>
+  mutate(
+    car = car_data$car,
+    externally_studentised = rstudent(multiple_model)
+  ) |>
+  arrange(desc(abs(externally_studentised)))
+
+# Six most unusual observations (|value| > 2 deserves inspection)
+influence_data |>
+  select(car, externally_studentised, .hat, .cooksd) |>
+  slice_head(n = 6)
+```
+
+## 27.3 Cook's distance and leverage screening
+
+```{r influence-flags}
+n <- nrow(car_data)                      # number of observations
+p <- length(coef(multiple_model)) - 1    # number of predictors (excluding intercept)
+
+# Flag observations exceeding common screening thresholds:
+#   leverage  h_ii > 2(p + 1)/n
+#   Cook's D  D_i  > 4/n
+#   |standardised residual| > 2
+influence_data |>
+  mutate(
+    high_leverage       = .hat > 2 * (p + 1) / n,
+    high_cooks_distance = .cooksd > 4 / n
+  ) |>
+  filter(high_leverage | high_cooks_distance | abs(.std.resid) > 2) |>
+  select(car, .std.resid, .hat, .cooksd,
+         high_leverage, high_cooks_distance)
+```
+
+# 28 Predicting New Values
+
+```{r predict-point}
+# Predictor values for a new vehicle
+new_car <- tibble(disp = 200, hp = 100, wt = 3, drat = 3)
+
+# Point prediction (approximately 21.30 mpg)
+predict(multiple_model, newdata = new_car)
+```
+
+## 28.1 Confidence interval for the mean response
+
+```{r predict-confidence}
+# Interval for the MEAN mpg of all cars with these predictor values
+mean_prediction <- predict(
+  multiple_model, newdata = new_car,
+  interval = "confidence", level = 0.95
+) |>
+  as_tibble()
+
+bind_cols(new_car, mean_prediction)
+```
+
+## 28.2 Prediction interval for a new observation
+
+```{r predict-interval}
+# Interval for a SINGLE new car (wider: includes individual variability)
+individual_prediction <- predict(
+  multiple_model, newdata = new_car,
+  interval = "prediction", level = 0.95
+) |>
+  as_tibble()
+
+bind_cols(new_car, individual_prediction)
+```
+
+# 29 Advertising Example
+
+The dataset contains statistics about the sales of a product in 200 different markets, together with advertising budgets in each of these markets for different media channels: TV, radio and newspaper.
+The sales are in thousands of units and the budget is in thousands of dollars.
+
+https://www.kaggle.com/datasets/ishaanv/ISLR-Auto/data
+
+```{r advertising-data}
+# The CSV must be saved at data/Advertising.csv for the next chunks to run
+has_advertising <- file.exists("data/Advertising.csv")
+has_advertising 
+
+if (has_advertising) {
+  advertising <- readr::read_csv(
+    "data/Advertising.csv", show_col_types = FALSE
+  ) |>
+    select(-any_of(c("X", "...1"))) |>     # drop the row-index column if present
+    rename_with(stringr::str_to_lower)     # make all column names lower case
+
+  advertising |> 
+    glimpse()
+}
+advertising
+```
+
+```{r advertising-model, eval=has_advertising}
+# Sales modelled on the three advertising budgets
+advertising_model <- lm(sales ~ tv + radio + newspaper,
+                        data = advertising)
+
+advertising_model |> tidy(conf.int = TRUE)
+advertising_model |> glance()
+```
+
+## 29.1 Exploratory visualisation
+
+```{r advertising-plot, eval=has_advertising}
+# Sales against each advertising medium, one facet per medium
+advertising |>
+  pivot_longer(cols = c(tv, radio, newspaper),
+               names_to = "medium", values_to = "budget") |>
+  ggplot(aes(x = budget, y = sales)) +
+  geom_point(alpha = 0.65) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  facet_wrap(~ medium, scales = "free_x") +
+  labs(title = "Sales and Advertising Expenditure",
+       x = "Advertising budget", y = "Sales") +
+  theme_minimal()
+```
+
+# 32 Smoking Example (Logistic Regression)
+
+```{r smoking-data}
+# Collapse to: at least one smoking parent versus neither parent
+smoking_data <- tribble(
+  ~parent_smoking, ~yes, ~no,
+  "At least one",   816, 3203,
+  "Neither",        188, 1168
+) |>
+  mutate(parent_smoking = factor(
+    parent_smoking, levels = c("Neither", "At least one")   # "Neither" = reference
+  ))
+
+smoking_data
+```
+
+## 32.1 Chi-square test of association
+
+```{r smoking-chisq}
+# Convert to a numeric matrix (rows = parental smoking, columns = yes/no)
+smoking_table <- smoking_data |>
+  column_to_rownames(var = "parent_smoking") |>
+  as.matrix()
+
+# Test of association between parental and child smoking
+chisq.test(smoking_table)
+```
+
+## 32.2 Fitting the logistic model
+
+```{r smoking-glm}
+# Grouped binomial data: response supplied as cbind(successes, failures)
+smoking_model <- glm(
+  cbind(yes, no) ~ parent_smoking,
+  family = binomial(link = "logit"),
+  data = smoking_data
+)
+
+# Coefficients on the log-odds scale
+smoking_model |> tidy(conf.int = TRUE)
+```
+
+## 33.3 Obtaining odds ratios
+
+```{r smoking-odds-ratios}
+# exponentiate = TRUE converts estimates and CI limits to the odds-ratio scale
+smoking_model |>
+  tidy(conf.int = TRUE, exponentiate = TRUE) |>
+  select(term, estimate, conf.low, conf.high, p.value)
+```
+
+# 34 Predicted Probabilities
+
+```{r smoking-predictions}
+# type = "response" returns probabilities (otherwise predictions are on the logit scale)
+smoking_predictions <- smoking_data |>
+  mutate(
+    predicted_probability = predict(smoking_model,
+                                    newdata = smoking_data,
+                                    type = "response"),
+    observed_probability = yes / (yes + no)
+  ) |>
+  select(parent_smoking, observed_probability, predicted_probability)
+
+smoking_predictions
+```
+
+# 35 Logistic Model Fit
+
+```{r smoking-glance}
+# Null deviance, residual deviance, AIC, etc.
+smoking_model |> glance()
+```
+
+```{r smoking-lrt}
+# Intercept-only (null) model for the likelihood-ratio test
+smoking_null_model <- glm(
+  cbind(yes, no) ~ 1,
+  family = binomial(link = "logit"),
+  data = smoking_data
+)
+
+# Likelihood-ratio (chi-square) test comparing the nested models
+anova(smoking_null_model, smoking_model, test = "Chisq") |> tidy()
+```
+
+## 35.1 Hosmer–Lemeshow test
+
+```{r hosmer-lemeshow, eval=FALSE}
+library(ResourceSelection)
+ResourceSelection::hoslem.test(
+  smoking_data$yes, fitted(smoking_model), g = 10 #number of risk groups
+)
+```
+
+```{r}
+
+smoking_individual <- tribble(
+  ~individual_id, ~parent_smoking, ~outcome,
+  1,  "Neither", 0,
+  2,  "Neither", 0,
+  3,  "Neither", 0,
+  4,  "Neither", 1,
+  5,  "Neither", 0,
+  6,  "Neither", 0,
+  7,  "Neither", 0,
+  8,  "Neither", 0,
+  9,  "Neither", 1,
+  10, "Neither", 0,
+  11, "Neither", 0,
+  12, "Neither", 0,
+  13, "Neither", 0,
+  14, "Neither", 0,
+  15, "Neither", 1,
+  16, "Neither", 0,
+  17, "Neither", 0,
+  18, "Neither", 0,
+  19, "Neither", 0,
+  20, "Neither", 0,
+  21, "At least one", 1,
+  22, "At least one", 0,
+  23, "At least one", 0,
+  24, "At least one", 1,
+  25, "At least one", 1,
+  26, "At least one", 0,
+  27, "At least one", 0,
+  28, "At least one", 1,
+  29, "At least one", 0,
+  30, "At least one", 1,
+  31, "At least one", 0,
+  32, "At least one", 0,
+  33, "At least one", 1,
+  34, "At least one", 0,
+  35, "At least one", 1,
+  36, "At least one", 0,
+  37, "At least one", 1,
+  38, "At least one", 0,
+  39, "At least one", 1,
+  40, "At least one", 0
+) |>
+  mutate(
+    parent_smoking = factor(
+      parent_smoking,
+      levels = c("Neither", "At least one")
+    )
+  )
+
+smoking_individual
+
+smoking_model_new <- glm(
+  outcome ~ parent_smoking,
+  family = binomial(link = "logit"),
+  data = smoking_individual
+)
+
+summary(smoking_model_new)
+```
+
+
+
+# 41 Practical Exercise: Suggested Solution
+
+```{r solution-setup}
+# Re-create the car data for the exercise solution
+car_data <- mtcars |>
+  rownames_to_column(var = "car") |>
+  as_tibble()
+```
+
+## Part A: Simple regression
+
+```{r solution-part-a}
+# Scatterplot of mpg against weight with a fitted line
+car_data |>
+  ggplot(aes(x = wt, y = mpg)) +
+  geom_point(size = 2.5) +
+  geom_smooth(method = "lm", formula = y ~ x) +
+  labs(title = "Fuel Economy and Vehicle Weight",
+       x = "Weight in thousands of pounds",
+       y = "Miles per gallon") +
+  theme_minimal()
+
+# Fit mpg = b0 + b1 * wt
+simple_model <- lm(mpg ~ wt, data = car_data)
+simple_model |> tidy(conf.int = TRUE)   # coefficients, tests and 95% CIs
+simple_model |> glance()                # R2, adjusted R2, sigma, F-test
+
+# Diagnostics, keeping car names for identifying unusual points
+simple_diagnostics <- simple_model |>
+  augment() |>
+  mutate(car = car_data$car)
+
+# Residuals versus fitted values
+simple_diagnostics |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point() +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
+  theme_minimal()
+
+# Normal Q-Q plot of standardised residuals
+simple_diagnostics |>
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq() +
+  stat_qq_line() +
+  theme_minimal()
+
+# Five observations with the largest Cook's distances
+simple_diagnostics |>
+  arrange(desc(.cooksd)) |>
+  select(car, .std.resid, .hat, .cooksd) |>
+  slice_head(n = 5)
+```
+
+## Part B: Multiple regression
+
+```{r solution-part-b}
+# Full multiple regression model
+multiple_model <- lm(mpg ~ disp + hp + wt + drat, data = car_data)
+multiple_model |> tidy(conf.int = TRUE)
+multiple_model |> glance()
+
+# Run after installing the car package:
+car::vif(multiple_model)
+
+# Prediction for a specified vehicle
+new_car <- tibble(disp = 200, hp = 100, wt = 3, drat = 3)
+predict(multiple_model, newdata = new_car, interval = "confidence")  # mean response
+predict(multiple_model, newdata = new_car, interval = "prediction")  # new individual
+```
+
+## Part C: Polynomial regression
+
+```{r solution-part-c}
+# Population data, centred at 1964
+population_data <- tibble(
+  year = 1959:1969,
+  population = c(4835, 4970, 5085, 5160, 5310, 5260,
+                 5235, 5255, 5235, 5210, 5175)
+) |>
+  mutate(centred_year = year - 1964)
+
+# Linear, quadratic and cubic fits
+linear_model <- lm(population ~ centred_year, data = population_data)
+quadratic_model <- lm(
+  population ~ centred_year + I(centred_year^2),
+  data = population_data
+)
+cubic_model <- lm(
+  population ~ centred_year + I(centred_year^2) + I(centred_year^3),
+  data = population_data
+)
+
+# Compare adjusted R2, residual standard error (sigma) and AIC
+tibble(
+  model = c("Linear", "Quadratic", "Cubic"),
+  fit   = list(linear_model, quadratic_model, cubic_model)
+) |>
+  mutate(summary = map(fit, glance)) |>
+  unnest(summary) |>
+  select(model, r.squared, adj.r.squared, sigma, AIC)
+
+# Partial F-test: quadratic (reduced) versus cubic (full)
+anova(quadratic_model, cubic_model) |> tidy()
+
+# Plot observations with the selected (quadratic) fitted curve
+population_data |>
+  ggplot(aes(x = centred_year, y = population)) +
+  geom_point(size = 2.5) +
+  geom_smooth(method = "lm",
+              formula = y ~ poly(x, degree = 2, raw = TRUE),
+              se = FALSE) +
+  labs(x = "Year centred at 1964", y = "Population") +
+  theme_minimal()
+```
+
+## Part D: Logistic regression
+
+```{r solution-part-d}
+# Grouped smoking data (reference level = "Neither")
+smoking_data <- tribble(
+  ~parent_smoking, ~yes, ~no,
+  "At least one",   816, 3203,
+  "Neither",        188, 1168
+) |>
+  mutate(parent_smoking = factor(
+    parent_smoking, levels = c("Neither", "At least one")
+  ))
+
+# Grouped binary logistic regression
+smoking_model <- glm(
+  cbind(yes, no) ~ parent_smoking,
+  family = binomial(link = "logit"),
+  data = smoking_data
+)
+
+smoking_model |> tidy(conf.int = TRUE)                      # log-odds scale
+smoking_model |> tidy(conf.int = TRUE, exponentiate = TRUE) # odds-ratio scale
+
+# Observed versus predicted probabilities for both groups
+smoking_data |>
+  mutate(
+    observed_probability = yes / (yes + no),
+    predicted_probability = predict(smoking_model,
+                                    newdata = smoking_data,
+                                    type = "response")
+  )
+```

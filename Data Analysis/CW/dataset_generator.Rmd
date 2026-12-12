@@ -1,0 +1,126 @@
+```{r}
+##########################################################################
+
+RGU_INDEX <- 2625227
+
+##########################################################################
+
+
+set.seed(RGU_INDEX)
+n <- 10000
+student_id         <- paste0("STU", sprintf("%05d", 1:n))
+age                <- sample(18:30, n, replace = TRUE)
+gender             <- sample(c("Male", "Female", "Other"),
+                             n, replace = TRUE, prob = c(0.48, 0.48, 0.04))
+grade_level        <- sample(1:4, n, replace = TRUE)
+study_hours_per_day        <- round(runif(n, 0.5, 10), 1)
+uses_ai                    <- sample(0:1, n, replace = TRUE, prob = c(0.35, 0.65))
+ai_usage_time_minutes      <- ifelse(uses_ai == 1,
+                                     round(runif(n, 10, 300)), 0)
+ai_tools_used              <- ifelse(uses_ai == 1,
+                                     sample(c("ChatGPT", "Copilot", "Gemini",
+                                              "ChatGPT, Copilot", "ChatGPT, Gemini",
+                                              "Copilot, Gemini"),
+                                            n, replace = TRUE),
+                                     "None")
+ai_usage_purpose           <- ifelse(uses_ai == 1,
+                                     sample(c("Exam Prep", "Notes", "Coding",
+                                              "Research", "Assignment Help"),
+                                            n, replace = TRUE),
+                                     "None")
+ai_dependency_score        <- ifelse(uses_ai == 1,
+                                     round(runif(n, 1, 10), 1), 0)
+ai_generated_content_pct   <- ifelse(uses_ai == 1,
+                                     round(runif(n, 0, 80), 1), 0)
+ai_prompts_per_week        <- ifelse(uses_ai == 1,
+                                     sample(1:100, n, replace = TRUE), 0)
+ai_ethics_score            <- round(runif(n, 1, 10), 1)
+attendance_percentage      <- round(runif(n, 40, 100), 1)
+concept_understanding_score<- round(runif(n, 1, 10), 1)
+study_consistency_index    <- round(runif(n, 1, 10), 1)
+sleep_hours                <- round(runif(n, 4, 10), 1)
+social_media_hours         <- round(runif(n, 0, 8), 1)
+tutoring_hours             <- round(runif(n, 0, 10), 1)
+class_participation_score  <- round(runif(n, 1, 10), 1)
+improvement_rate           <- round(runif(n, -10, 30), 1)
+last_exam_score <- round(
+  pmin(100, pmax(0,
+                 30 +
+                   study_hours_per_day  * 2.5 +
+                   attendance_percentage * 0.15 +
+                   concept_understanding_score * 2 +
+                   rnorm(n, 0, 8)
+  )), 1)
+
+assignment_scores_avg <- round(
+  pmin(100, pmax(0,
+                 35 +
+                   study_hours_per_day  * 2 +
+                   attendance_percentage * 0.10 +
+                   concept_understanding_score * 1.5 +
+                   rnorm(n, 0, 7)
+  )), 1)
+final_score <- round(
+  pmin(100, pmax(0,
+                 0.35 * last_exam_score +
+                   0.25 * assignment_scores_avg +
+                   0.15 * attendance_percentage * 0.6 +
+                   0.10 * concept_understanding_score * 5 +
+                   0.08 * study_hours_per_day * 3 +
+                   0.07 * class_participation_score * 4 +
+                   rnorm(n, 0, 5)
+  )), 1)
+passed               <- ifelse(final_score >= 40, 1, 0)
+performance_category <- cut(final_score,
+                            breaks = c(-Inf, 49, 74, Inf),
+                            labels = c("Low", "Medium", "High"))
+introduce_na <- function(x, prop = 0.025) {
+  x[sample(length(x), floor(length(x) * prop))] <- NA
+  x
+}
+cols_with_na <- c("age", "study_hours_per_day", "ai_usage_time_minutes",
+                  "ai_dependency_score", "ai_generated_content_pct",
+                  "ai_prompts_per_week", "last_exam_score",
+                  "assignment_scores_avg", "attendance_percentage",
+                  "sleep_hours", "social_media_hours", "tutoring_hours")
+
+for (col in cols_with_na) {
+  assign(col, introduce_na(get(col)))
+}
+dup_idx <- sample(1:n, floor(n * 0.005))
+df <- data.frame(
+  student_id,
+  age,
+  gender,
+  grade_level,
+  study_hours_per_day,
+  uses_ai,
+  ai_usage_time_minutes,
+  ai_tools_used,
+  ai_usage_purpose,
+  ai_dependency_score,
+  ai_generated_content_pct   = ai_generated_content_pct,
+  ai_prompts_per_week,
+  ai_ethics_score,
+  last_exam_score,
+  assignment_scores_avg,
+  attendance_percentage,
+  concept_understanding_score,
+  study_consistency_index,
+  improvement_rate,
+  sleep_hours,
+  social_media_hours,
+  tutoring_hours,
+  class_participation_score,
+  final_score,
+  passed,
+  performance_category,
+  stringsAsFactors = FALSE
+)
+df <- rbind(df, df[dup_idx, ])
+rownames(df) <- NULL
+output_file <- paste0("student_performance_", RGU_INDEX, ".csv")
+write.csv(df, output_file, row.names = FALSE)
+```
+
+

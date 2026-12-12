@@ -1,0 +1,4 @@
+Config,LR,WeightDecay,DropPath,Loss,Alpha_p,Val Acc (%),Val QWK,Val Macro-F1 (%),Val OvR-AUC
+CNX_A_Base_CE,0.0001,0.01,0.15,ce_ls,0.0,78.0,0.6897,52.82,0.8604
+CNX_B_Focal_Reg,0.00015,0.03,0.25,focal,0.25,76.97,0.6882,53.85,0.8552
+CNX_C_HybridOrd,0.0001,0.02,0.2,hybrid,0.2,74.35,0.7295,47.94,0.8572

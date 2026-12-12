@@ -1,0 +1,62 @@
+# Secrets & local environment config (public repo safety)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Python / R / Jupyter environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.Rproj.user/
+.RData
+.RDataTmp
+.Rhistory
+*_cache/
+*_files/
+
+# LaTeX / RMarkdown build intermediates (keep final PDFs & Rmd sources)
+*.aux
+*.log
+*.out
+*.toc
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+
+# Heavy datasets, preprocessed image caches & trained binary weights (> 5 MB)
+Data Mining/CW/Q1/diabetic-retinopathy-detection/train/
+Data Mining/CW/Q1/diabetic-retinopathy-detection/test/
+Data Mining/CW/Q1/diabetic-retinopathy-detection/train.zip*
+Data Mining/CW/Q1/diabetic-retinopathy-detection/test.zip*
+Data Mining/CW/Q1/diabetic-retinopathy-detection/sampleSubmission.csv*
+Data Mining/CW/Q1/q1_outputs/ablation_p0_256/
+Data Mining/CW/Q1/q1_outputs/preprocessed_384/
+Data Mining/CW/Q1/q1_outputs/preprocessed_p3_384/
+Data Mining/CW/Q1/q1_outputs/models/
+Data Mining/CW/Q1/q1_outputs/classical_features_p3.csv
+Data Mining/CW/Q1/q1_outputs/splits.csv
+
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.joblib
+*.pkl
+*.safetensors
+
+# Office locks, temp backups & OS metadata
+~$*.docx
+~$*.xlsx
+~$*.pptx
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

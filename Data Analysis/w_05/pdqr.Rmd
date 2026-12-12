@@ -1,0 +1,66 @@
+---
+title: "pdqr"
+author: "Prashan Rathnayaka"
+date: "2026-10-18"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#X~Bin(n = 10, p = 0.2)
+dbinom(x = 3, size = 10, prob = 0.2) # P(X=3)
+dbinom(x = 0, size = 10, prob = 0.2) # P(X=0)
+```
+
+```{r}
+#X~Bin(n = 5, p = 0.3)
+pbinom(q=3, size = 5, prob = 0.3) #P(X<=3)
+pbinom(q=3, size = 5, prob = 0.3,lower.tail = F) #P(X>3) #P(X>=4)
+
+
+pbinom(q=3, size = 5, prob = 0.3) + pbinom(q=3, size = 5, prob = 0.3,lower.tail = F)
+
+pbinom(q=2, size = 5, prob = 0.3,lower.tail = F) #P(X>=3)
+```
+```{r}
+#X~Bin(n = 10, p = 0.3)
+#Find r such that P(X<=r)=0.349
+qbinom(p = 0.349, size = 10, prob = 0.3)
+
+```
+```{r}
+set.seed(123) 
+rbinom(n = 100, size = 10, prob = 0.9)
+```
+
+```{r}
+x <- 0:10
+probability <- dbinom(x, size = 10, prob = 0.5)
+
+plot(
+x, probability, type = "h", lwd = 4,
+xlab = "Number of successes", ylab = "Probability",
+main = "Binomial Distribution: n = 10, p = 0.5"
+)
+points(x, probability, pch = 19)
+```
+
+
+```{r}
+dpois(x = 6, lambda = 4)
+```
+```{r}
+x <- 0:10
+probability <- dpois(x, lambda = 1)
+
+plot(
+x, probability, type = "h", lwd = 1,
+xlab = "Number of events", ylab = "Probability",
+main = "Poisson Distribution: n = 10, Lambda = 1"
+)
+points(x, probability)
+```
+

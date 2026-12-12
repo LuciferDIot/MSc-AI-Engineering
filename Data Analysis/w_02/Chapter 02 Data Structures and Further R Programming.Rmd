@@ -1,0 +1,916 @@
+---
+title: "Chapter 02: Data Structures and Further R Programming"
+output:
+  pdf_document:
+    latex_engine: xelatex
+geometry: a4paper, margin=2cm
+---
+
+```{r setup, include=FALSE}
+# Wrap long code lines and console output so nothing runs past the page margin
+knitr::opts_chunk$set(
+  echo = TRUE,
+  tidy = TRUE,
+  tidy.opts = list(width.cutoff = 60),
+  message = FALSE,
+  warning = FALSE
+)
+options(width = 60)
+```
+
+## Loading the Tidyverse
+
+```{r}
+#adding some additional libraries
+library(tidyverse)
+```
+
+
+## Selection Relative to the Median
+
+```{r}
+v <- c(1, 2, 3, 4, 5, 6, 7)
+median(v)
+v > median(v)
+v[v > median(v)]
+```
+
+## Selection Using Quantiles
+
+```{r}
+lower_cutoff <- quantile(v, 0.05)
+lower_cutoff 
+upper_cutoff <- quantile(v, 0.95)
+upper_cutoff
+v[(v < lower_cutoff) | (v > upper_cutoff)]
+```
+
+```{r}
+v[(v <= lower_cutoff) | (v >= upper_cutoff)]
+```
+
+## Selection Using Standardised Distance
+
+```{r}
+v[abs(v - mean(v)) > 2 * sd(v)]
+```
+
+```{r}
+z <- (v - mean(v)) / sd(v)
+z
+v[abs(z) > 2]
+```
+
+## Missing and Null Values
+
+```{r}
+x <- c(1, NA, 3, 4)
+x[!is.na(x)]
+```
+
+```{r}
+is.null(x)
+is.null(NULL)
+```
+
+```{r}
+x_complete <- x[!is.na(x)]
+x_complete
+```
+
+## PIPING COMAND WITH |> 
+```{r}
+#For mac: Shift+cmd+m 
+#For windows: Ctrl+Shift+m
+data <- c(1, 3, 5, 7, 11, 13, 17)
+data
+data^2
+
+diff(data^2)
+
+mean(diff(data^2))
+
+data^2 |> 
+  diff() |> 
+  mean()
+```
+
+## Named Vectors
+
+```{r}
+years <- c(1960, 1964, 1976, 1994) |> 
+  set_names(c("Kennedy", "Johnson", "Carter", "Clinton"))
+years
+
+```
+
+```{r}
+typeof(years)
+names(years)
+attributes(years)
+```
+
+```{r}
+years["Carter"]
+years[c("Carter", "Clinton")]
+pluck(years, "Carter")
+```
+
+```{r}
+scores <- c(72, 65, 81) |>
+  set_names(c("Alice", "Bob", "Chen"))
+scores
+pluck(scores, "Chen")
+```
+
+## Vector Arithmetic: Element-Wise Operations
+
+```{r}
+v <- c(11, 12, 13, 14, 15)
+w <- c(1, 2, 3, 4, 5)
+v + w
+v - w
+v * w
+v / w
+v^2
+```
+
+## Operations Between a Vector and a Scalar
+
+```{r}
+w + 2
+w - 2
+w * 2
+w / 2
+```
+
+## Appending with c()
+
+```{r}
+v <- c(1, 2, 3)
+v <- c(v, 4)
+v
+```
+
+```{r}
+v <- c(v, 5, 6)
+v
+```
+
+## Assignment Beyond the Current Length
+
+```{r}
+v <- c(1, 2, 3)
+v[10] <- 10
+v
+```
+
+```{r}
+v <- c(1, 2, 3)
+v[length(v) + 1] <- 4
+v
+```
+
+## Inserting with append()
+
+```{r}
+append(1:10, 99, after = 5)
+append(1:10, 99, after = 0)
+```
+
+```{r}
+result <- numeric(1000)
+result
+result[1] <- 25
+result
+```
+
+## The Recycling Rule
+
+```{r}
+(1:6) + (1:3)
+```
+
+## Recycling in Functions
+
+```{r}
+cbind(1:6, 1:3)
+```
+
+## Non-Multiple Lengths
+
+```{r, warning=TRUE}
+(1:6) + (1:5)
+```
+
+```{r}
+x <- 1:6
+y <- 1:5
+length(x)
+length(y)
+length(x) %% length(y)
+```
+
+## Vectors: Names, Selection, and Coercion
+
+```{r}
+v <- c(10, 20, 30) |>
+  set_names(c("Moe", "Larry", "Curly"))
+v
+v[2]
+v[c(2, 3)]
+v["Larry"]
+v[c("Larry", "Moe")]
+```
+
+```{r}
+mixed <- c(10, TRUE, "A")
+mixed
+typeof(mixed)
+```
+
+## Lists: Creating a List
+
+```{r}
+n <- c(2, 3, 5)
+s <- c("aa", "bb", "cc", "dd", "ee")
+b <- c(TRUE, FALSE, TRUE, FALSE, FALSE)
+x <- list(n, s, b, 3)
+x
+```
+
+## Sublist and Member Extraction
+
+```{r}
+x[1]
+x[c(2, 4)]
+```
+
+```{r}
+x[[1]]
+x[[2]]
+pluck(x, 1)
+pluck(x, 2)
+```
+
+```{r}
+class(x[2])
+class(x[[2]])
+class(pluck(x, 2))
+length(x[2])
+length(x[[2]])
+```
+
+## Modifying a List Component
+
+```{r}
+x[[2]][1] <- "ta"
+x[[2]]
+```
+
+## Named Lists
+
+```{r}
+v <- list(bob = c(2, 3, 5), john = c("aa", "bb"))
+v
+```
+
+```{r}
+v["bob"]
+v[["bob"]]
+v$bob
+pluck(v, "bob")
+```
+
+```{r}
+component_name <- "bob"
+pluck(v, component_name)
+```
+
+## Adding and Deleting List Components
+
+```{r}
+z <- list(a = "abc", b = 12) |>
+  list_modify(c = 1)
+z
+```
+
+```{r}
+z <- list_modify(z, b = rlang::zap())
+z
+```
+
+## Flattening a List
+
+```{r}
+z <- list(a = "abc", b = 12, c = 1)
+z
+
+map_chr(z, as.character)
+
+```
+
+## Using attach()
+
+```{r}
+attach(v)
+bob
+detach(v)
+```
+
+```{r}
+v$bob
+```
+
+## Mode
+
+```{r}
+mode(3.1415)
+mode(c(2.7182, 3.1415))
+mode("Moe")
+mode(list("Moe", "Larry", "Curly"))
+```
+
+## Internal Type
+
+```{r}
+typeof(3.1415)
+typeof(3L)
+typeof(TRUE)
+typeof("Moe")
+```
+
+## Class
+
+```{r}
+d <- ymd("2010-03-15")
+mode(d)
+typeof(d)
+length(d)
+class(d)
+d
+```
+
+```{r}
+unclass(d)
+as.numeric(d)
+```
+
+## Scalars
+
+```{r}
+pi
+length(pi)
+pi[1]
+pi[2]
+```
+
+```{r}
+is.numeric(pi)
+mean(pi)
+sum(pi)
+```
+
+## Matrices: Creating a Matrix by Setting Dimensions
+
+```{r}
+A <- 1:6
+dim(A)
+A
+dim(A) <- c(2, 3)
+A
+```
+
+## Creating a Matrix with matrix()
+
+```{r}
+theData <- c(1.1, 1.2, 2.1, 2.2, 3.1, 3.2)
+mat <- matrix(theData, nrow = 2, ncol = 3)
+mat
+```
+
+```{r}
+matrix(theData, nrow = 2, ncol = 3, byrow = TRUE)
+```
+
+## Initialising Constant Matrices
+
+```{r}
+zero_matrix <- matrix(0, nrow = 2, ncol = 3)
+missing_matrix <- matrix(NA, nrow = 3, ncol = 3)
+zero_matrix
+missing_matrix
+```
+
+## Selecting Matrix Elements
+
+```{r}
+mat[1, 2]
+mat[1, ]
+mat[, 3]
+```
+
+```{r}
+mat[c(1, 2), c(1, 3)]
+```
+
+## Dimension Dropping
+
+```{r}
+row_vector <- mat[1, ]
+row_vector
+column_vector <- mat[, 3]
+column_vector
+dim(row_vector)
+dim(column_vector)
+```
+
+```{r}
+row_matrix <- mat[1, , drop = FALSE]
+column_matrix <- mat[, 3, drop = FALSE]
+row_matrix
+column_matrix
+dim(row_matrix)
+dim(column_matrix)
+```
+
+## Matrix Operations: Transpose
+
+```{r}
+A <- matrix(1:6, nrow = 2, ncol = 3)
+A
+t(A)
+```
+
+## Element-Wise and Matrix Multiplication
+
+```{r}
+A <- matrix(1:4, nrow = 2)
+B <- matrix(c(5, 6, 7, 8), nrow = 2)
+A * B
+```
+
+```{r}
+A %*% B
+```
+
+## Identity Matrix
+
+```{r}
+I3 <- diag(3)
+I3
+```
+
+## Matrix Inverse
+
+```{r}
+A <- matrix(c(4, 2, 1, 3), nrow = 2, byrow = TRUE)
+A_inverse <- solve(A)
+A_inverse
+A %*% A_inverse
+```
+
+```{r}
+b <- c(5, 7)
+x <- solve(A, b)
+x
+A %*% x
+```
+
+## Arrays
+
+```{r}
+D <- 1:12
+dim(D) <- c(2, 3, 2)
+D
+```
+
+```{r}
+D[, , 1]
+D[, , 2]
+D[1, 2, 2]
+```
+
+```{r}
+D2 <- array(1:12, dim = c(2, 3, 2))
+identical(D, D2)
+```
+
+## Factors: Creating a Factor
+
+```{r}
+f <- factor(c("Win", "Win", "Lose", "Tie", "Win", "Lose"))
+f
+levels(f)
+tibble(result = f) |>
+  count(result, .drop = FALSE)
+```
+
+```{r}
+unclass(f)
+as.integer(f)
+as.character(f)
+```
+
+## Specifying All Possible Levels
+
+```{r}
+wday <- c(
+  "Wed", "Thu", "Mon", "Wed", "Thu",
+  "Thu", "Thu", "Tue", "Thu", "Tue")
+parse_factor(wday)
+```
+
+```{r}
+weekday_factor <- parse_factor(
+  wday, levels = c("Mon", "Tue", "Wed", "Thu", "Fri")
+)
+weekday_factor
+tibble(weekday = weekday_factor) |>
+  count(weekday, .drop = FALSE)
+```
+
+## Ordered Factors
+
+```{r}
+risk <- factor(
+  c("Low", "High", "Medium", "Low"),
+  levels = c("Low", "Medium", "High"),
+  ordered = TRUE
+)
+risk
+risk[1] < risk[2]
+```
+
+```{r}
+g <- factor(c("10", "20", "30"))
+as.numeric(g)
+parse_double(as.character(g))
+```
+
+## Tibbles: Creating a Tibble from Columns
+
+```{r}
+student_id <- c(101, 102, 103, 104)
+score <- c(68, 75, 81, 64)
+programme <- factor(c("DS", "AI", "DS", "AI"))
+completed <- c(TRUE, TRUE, FALSE, TRUE)
+students <- tibble(student_id, score, programme, completed)
+students
+```
+
+```{r}
+dim(students)
+nrow(students)
+ncol(students)
+names(students)
+glimpse(students)
+summary(students)
+```
+
+## Creating a Tibble from a List
+
+```{r}
+student_list <- list(
+  student_id = c(101, 102, 103),
+  score = c(68, 75, 81),
+  completed = c(TRUE, TRUE, FALSE)
+)
+student_df <- as_tibble(student_list)
+student_df
+```
+
+## Selecting Tibble Components
+
+```{r}
+students |>
+  pull(score)
+
+students |>
+  select(score)
+
+students |>
+  select(student_id, score)
+```
+
+```{r}
+students |>
+  slice(1)
+
+students |>
+  select(score)
+
+students |>
+  filter(score >= 70)
+
+students |>
+  filter(completed, score >= 70)
+```
+
+## Combining Tibbles: Adding Rows with bind_rows()
+
+```{r}
+new_student <- tibble(
+  student_id = 105,
+  score = 73,
+  programme = factor("DS", levels = levels(pull(students, programme))),
+  completed = TRUE
+)
+students_extended <- bind_rows(students, new_student)
+students_extended
+```
+
+## Adding Columns with bind_cols()
+
+```{r}
+attendance <- c(80, 90, 75, 85)
+students_with_attendance <- bind_cols(
+  students,
+  tibble(attendance)
+)
+students_with_attendance
+```
+
+## Joining by a Common Key
+
+```{r}
+student_names <- tibble(
+  student_id = c(101, 102, 103, 104),
+  name = c("Asha", "Ben", "Chen", "Dina")
+)
+student_results <- inner_join(students, student_names, by = "student_id")
+student_results
+```
+
+```{r}
+inner_join(students, student_names, by = "student_id")
+full_join(students, student_names, by = "student_id")
+left_join(students, student_names, by = "student_id")
+```
+
+## Defining Functions: A One-Expression Function
+
+```{r}
+cv <- function(x) sd(x) / mean(x)
+cv(1:10)
+```
+
+```{r}
+cv_percent <- function(x) {
+  100 * sd(x) / mean(x)
+}
+cv_percent(1:10)
+```
+
+## A Multiline Function
+
+```{r}
+myFunction <- function(a) {
+  result <- a^2 - 1
+  return(result)
+}
+myFunction(3)
+```
+
+```{r}
+myFunction <- function(a) {
+  a^2 - 1
+}
+myFunction(3)
+```
+
+## Functions with Multiple and Default Arguments
+
+```{r}
+standardise <- function(x, centre = TRUE, scale = TRUE) {
+  scale(x, center = centre, scale = scale)
+}
+standardise(1:5)
+standardise(1:5, scale = FALSE)
+```
+
+## Handling Missing Values in Functions
+
+```{r}
+cv <- function(x, na.rm = FALSE) {
+  x_mean <- mean(x, na.rm = na.rm)
+  x_sd <- sd(x, na.rm = na.rm)
+  if (x_mean == 0) {
+    stop("The coefficient of variation is undefined when the mean is zero.")
+  }
+  x_sd / x_mean
+}
+values <- c(10, 12, NA, 15)
+cv(values, na.rm = TRUE)
+```
+
+## Working Directory
+
+```{r, eval=FALSE}
+getwd()
+setwd("projects/CMM703")
+getwd()
+setwd("projects\\CMM703")
+results <- read_csv("data/results.csv", show_col_types = FALSE)
+```
+
+## Saving the Workspace
+
+```{r, eval=FALSE}
+save.image("week02_workspace.RData")
+load("week02_workspace.RData")
+save(students, student_results, file = "week02_objects.RData")
+write_rds(students, "students.rds")
+students_copy <- read_rds("students.rds")
+```
+
+## Integrated Worked Example
+
+```{r}
+student_id <- c(201, 202, 203, 204, 205, 206)
+programme <- factor(
+  c("AI", "DS", "AI", "DS", "AI", "DS"),
+  levels = c("AI", "DS", "SE")
+)
+score <- c(72, 65, 88, NA, 55, 79)
+completed <- c(TRUE, TRUE, TRUE, FALSE, FALSE, TRUE)
+results <- tibble(student_id, programme, score, completed)
+results
+```
+
+## Inspecting the Data Structure
+
+```{r}
+glimpse(results)
+summary(results)
+results |>
+  pull(programme) |>
+  levels()
+```
+
+## Selecting Complete Scores
+
+```{r}
+complete_results <- results |>
+  drop_na(score)
+complete_results
+```
+
+## Selecting Scores Above the Median
+
+```{r}
+score_median <- results |>
+  pull(score) |>
+  median(na.rm = TRUE)
+
+above_median <- results |>
+  filter(!is.na(score), score > score_median)
+above_median
+```
+
+## Calculating Programme Summaries
+
+```{r}
+programme_means <- results |>
+  group_by(programme) |>
+  summarise(
+    mean_score = mean(score, na.rm = TRUE),
+    .groups = "drop"
+  )
+programme_means
+```
+
+## Defining a Reusable Summary Function
+
+```{r}
+describe_scores <- function(x) {
+  x <- discard(x, is.na)
+  tibble(
+    n = length(x),
+    mean = mean(x),
+    median = median(x),
+    sd = sd(x),
+    minimum = min(x),
+    maximum = max(x)
+  )
+}
+score_summary <- results |>
+  pull(score) |>
+  describe_scores()
+score_summary
+```
+
+```{r}
+score_summary |>
+  select(mean, sd)
+```
+
+## Common Errors: Confusing Empty Results with Missing Values
+
+```{r}
+v <- 1:7
+keep(v, ~ .x > 100)
+```
+
+## Confusing List Slicing and Component Extraction
+
+```{r}
+x <- list(numbers = 1:3, label = "A")
+x["numbers"]
+pluck(x, "numbers")
+```
+
+## Confusing Element-Wise and Matrix Multiplication
+
+```{r}
+A <- matrix(1:4, nrow = 2)
+B <- matrix(5:8, nrow = 2)
+A * B
+A %*% B
+```
+
+## Ignoring Dimension Dropping
+
+```{r}
+M <- matrix(1:6, nrow = 2)
+class(M[1, ])
+class(M[1, , drop = FALSE])
+```
+
+## Converting Factors Directly to Numeric
+
+```{r}
+f <- factor(c("10", "20", "30"))
+as.numeric(f)
+parse_double(as.character(f))
+```
+
+## Practical Exercise: Suggested Solution - Part A (Vector Selection)
+
+```{r}
+x <- c(4, 7, 12, 15, 18, 21, 25, 40, NA)
+x_complete <- discard(x, is.na)
+keep(x_complete, ~ .x > median(x_complete))
+keep(x_complete, ~ abs(.x - mean(x_complete)) > sd(x_complete))
+lower <- quantile(x_complete, 0.10)
+upper <- quantile(x_complete, 0.90)
+keep(x_complete, ~ .x < lower || .x > upper)
+x <- set_names(x, LETTERS[1:9])
+x
+```
+
+## Suggested Solution - Part B (Lists)
+
+```{r}
+exercise <- list(
+  values = x,
+  title = "Week 2 Exercise",
+  has_missing = any(is.na(x))
+)
+exercise["title"]
+pluck(exercise, "title")
+class(exercise["title"])
+class(pluck(exercise, "title"))
+```
+
+## Suggested Solution - Part C (Matrices)
+
+```{r}
+M <- matrix(
+  c(1, 2, 3, 4, 5, 6, 7, 8, 10), nrow = 3, byrow = TRUE
+)
+M_transpose <- t(M)
+M_inverse <- solve(M)
+identity_check <- M %*% M_inverse
+M_transpose
+M_inverse
+round(identity_check, 10)
+M[2, ]
+M[2, , drop = FALSE]
+```
+
+## Suggested Solution - Part D (Tibble and Function)
+
+```{r}
+student_data <- tibble(
+  name = c("Asha", "Ben", "Chen", "Dina"),
+  programme = factor(
+    c("AI", "DS", "AI", "DS"), levels = c("AI", "DS", "SE")
+  ),
+  score = c(72, 65, NA, 81)
+)
+
+score_summary <- function(x) {
+  x <- discard(x, is.na)
+  tibble(
+    n = length(x),
+    mean = mean(x),
+    median = median(x),
+    sd = sd(x)
+  )
+}
+
+student_data |>
+  pull(score) |>
+  score_summary()
+```

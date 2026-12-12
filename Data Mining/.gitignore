@@ -1,0 +1,47 @@
+# Secrets & local config
+.env
+.env.*
+*.pem
+*.key
+
+# Environments, caches & temporary files
+.venv/
+CW/.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Huge Q1 raw retinal image datasets (~91 GB) & large archives (> 5 MB)
+# Note: trainLabels.csv (0.44 MB) and Q2 air+quality data (< 1.3 MB) remain tracked.
+CW/Q1/diabetic-retinopathy-detection/train/
+CW/Q1/diabetic-retinopathy-detection/test/
+CW/Q1/diabetic-retinopathy-detection/train.zip*
+CW/Q1/diabetic-retinopathy-detection/test.zip*
+CW/Q1/diabetic-retinopathy-detection/sampleSubmission.csv*
+
+# Huge Q1 generated output caches, checkpoints & > 5 MB output tables
+CW/Q1/q1_outputs/ablation_p0_256/
+CW/Q1/q1_outputs/preprocessed_384/
+CW/Q1/q1_outputs/preprocessed_p3_384/
+CW/Q1/q1_outputs/models/
+CW/Q1/q1_outputs/classical_features_p3.csv
+CW/Q1/q1_outputs/splits.csv
+
+# Trained binary model weights anywhere
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.joblib
+*.pkl
+*.safetensors
+
+# Office locks & OS metadata
+~$*.docx
+~$*.xlsx
+~$*.pptx
+*.tmp
+.DS_Store
+Thumbs.db
