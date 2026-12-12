@@ -1,7 +1,7 @@
 Model,Accuracy (%),QWK,Macro-F1 (%),Weighted-F1 (%),Balanced Acc (%),OvR-AUC,Severe (3+4) Recall (%),Meets >=70% Target
 Model 1A: Logistic Regression (Classical),73.54,0.1196,22.1,63.67,22.99,0.7289,8.47,YES
 Model 1B: Tuned HistGBM (Classical),71.43,0.2576,27.72,65.41,27.76,0.6925,21.19,YES
-Model 2: Tuned ResNet-34 (384x384),75.21,0.739,47.77,75.22,50.64,0.8538,72.46,YES
+Model 2: Tuned ResNet-34 (384x384),75.23,0.7389,47.77,75.22,50.65,0.8538,72.46,YES
 Model 3: Tuned ConvNeXt-Tiny (1-view),79.42,0.8035,56.59,79.69,56.73,0.8886,73.73,YES
-Model 3: Tuned ConvNeXt-Tiny (4x TTA),80.77,0.8067,56.09,80.16,56.99,0.8948,75.42,YES
-Ensemble: ResNet-34 + ConvNeXt-Tiny TTA,79.63,0.8045,55.39,79.56,55.76,0.8922,73.31,YES
+Model 3: Tuned ConvNeXt-Tiny (4x TTA),80.66,0.8054,55.41,79.82,57.25,0.8948,79.24,YES
+Ensemble: ResNet-34 + ConvNeXt-Tiny TTA,79.88,0.8036,55.13,79.46,56.4,0.8922,76.27,YES

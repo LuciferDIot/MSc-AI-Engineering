@@ -19,7 +19,7 @@ RGU/
 │       ├── dataset_generator.Rmd     # Seeded 10,000-student data generator
 │       ├── Submission/
 │       │   ├── 2625227.Rmd           # Executable coursework source (Tasks 1-3)
-│       │   ├── 2625227.pdf           # Knitted PDF report
+│       │   ├── DATASET.txt           # World Bank WDI data source citation
 │       │   ├── public_health_wdi_2014_2024.csv
 │       │   └── student_performance_2625227.csv
 │       └── Study_and_Viva_Notes/     # Viva & study revision materials

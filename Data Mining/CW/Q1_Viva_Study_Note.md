@@ -72,25 +72,25 @@ Assignment rule (*CMM704-CW.pdf*, pp. 4 & 8): build and individually tune **at l
 ### B. Deep CNNs on `384×384` Pixels (Why NOT VGG-16 or Vision Transformers (`ViT`)?)
 - **VGG-16**: Outdated (`~138M` weights), heavy, slow, and prone to vanishing gradients/overfitting without skip connections.
 - **Vision Transformers (`ViT` / `RETFound`)**: Heavy VRAM/compute demands on an `8 GB RTX 4060` laptop GPU at `384×384` and higher overfitting risk on `24.6k` images without large domain pretraining *(examined in the state-of-the-art literature review)*.
-- **Why `ResNet-34` (`Model 2`, 4 configs `RN_A`–`RN_D` screened)?** Standard, well-established `3×3` CNN with residual skip connections; fast and fits comfortably on 8 GB VRAM. **`RN_D_HybridOrd`** jumped to **`75.13%` Test Acc, `0.7414` QWK, `68.22%` Severe Recall**.
+- **Why `ResNet-34` (`Model 2`, 4 configs `RN_A`–`RN_D` screened)?** Standard, well-established `3×3` CNN with residual skip connections; fast and fits comfortably on 8 GB VRAM. **`RN_D_HybridOrd`** jumped to **`75.23%` Test Acc, `0.7389` QWK, `72.46%` Severe Recall**.
 - **Why `ConvNeXt-Tiny` (`Model 3`, 3 configs `CNX_A`–`CNX_C` screened + 4x TTA)?** Modernised CNN (`27.8M` parameters — comparable footprint to ResNet, NOT bloated) incorporating ViT-inspired design (`7×7` depthwise kernels + `LayerNorm` + `Stochastic Depth`). Its wider **`7×7` window** spots spread-out blood-vessel arches and scattered exudates far better than ResNet's small `3×3` filters:
-  - **Held-Out Test (`4x TTA`)**: **`80.77%` Accuracy**, **`0.8067` QWK**, **`0.8948` Macro OvR-AUC**, **`75.42%` Severe (3+4) Recall** (best single model; Grad-CAM confirms attention hits real haemorrhages and macular exudates).
-  - **Ensemble (`ResNet-34 + ConvNeXt TTA`)**: `79.57%` Test Acc, `0.8076` QWK (`+0.0009` QWK at double inference cost -> `ConvNeXt-Tiny 4x TTA` remains the cleanest single deployment choice).
+  - **Held-Out Test (`4x TTA`, `w_sev=0.20, min_acc=0.80` on Validation)**: **`80.66%` Accuracy**, **`0.8054` QWK**, **`0.8948` Macro OvR-AUC**, **`79.24%` Severe (3+4) Recall** *(Validation Severe Recall **`81.86%`** at `80.16%` Acc)*, **`57.25%` Balanced Accuracy** (best single model; Grad-CAM confirms attention hits real haemorrhages and macular exudates).
+  - **Ensemble (`ResNet-34 + ConvNeXt TTA`)**: `79.88%` Test Acc, `0.8036` QWK, `76.27%` Severe Recall (`ConvNeXt-Tiny 4x TTA` remains the cleanest single deployment choice).
 
 ---
 
 ## 6. Concise Pipeline Summary
-> All Train, Validation, and Test images underwent identical per-image `P3` cropping and `384×384` LAB CLAHE preprocessing, with all scalers, weights, and decision thresholds fit strictly without Test access. Classical ML (`Logistic Regression` and tuned `HistGBM`) on 82 extracted features exceeded `70%` accuracy yet scored `0.12–0.26` QWK due to spatial information loss. After controlled `P0–P3` and `L0–L3` ablations on `384×384` imagery, `ResNet-34` achieved `0.7414` QWK, while **`ConvNeXt-Tiny (4x TTA)`** attained the strongest overall balance (**`80.77%` Accuracy, `0.8067` QWK, `0.8948` AUC, `75.42%` Severe Recall**) via wider `7×7` kernels within an 8 GB GPU budget.
+> All Train, Validation, and Test images underwent identical per-image `P3` cropping and `384×384` LAB CLAHE preprocessing, with all scalers, weights, and decision thresholds fit strictly without Test access. Classical ML (`Logistic Regression` and tuned `HistGBM`) on 82 extracted features exceeded `70%` accuracy yet scored `0.12–0.26` QWK due to spatial information loss. After controlled `P0–P3` and `L0–L3` ablations on `384×384` imagery, `ResNet-34` achieved `0.7389` QWK (`75.23%` Acc, `72.46%` Severe Recall), while **`ConvNeXt-Tiny (4x TTA)`** attained the strongest overall balance (**`80.66%` Accuracy, `0.8054` QWK, `0.8948` AUC, `79.24%` Test / `81.86%` Val Severe Recall**) via wider `7×7` kernels within an 8 GB GPU budget.
 
 
 ---
 
-## 7. Coursework Check & Why Balanced Accuracy Is `56.99%` Instead of `70%+`
+## 7. Coursework Check & Why Balanced Accuracy Is `57.25%` Instead of `70%+`
 
 - **Coursework brief check (`CMM704-CW.pdf`)**: Does **NOT** require `70%+` Balanced Accuracy — only at least two individually optimised ML models evaluated rigorously across suitable metrics.
 - **Empirical Validation Check (`n = 5,268`, `ConvNeXt-Tiny 4x TTA`, frozen weights)**:
-  - **Current Q1 setting (`min_acc=0.78`, optimising QWK)**: Held-Out Test = **`80.77%` Acc, `0.8067` QWK, `56.09%` Macro-F1, `56.99%` Balanced Acc, `0.8948` OvR-AUC, `75.42%` Severe (3+4) Recall**.
-  - **Lowering threshold floor on Validation (`min_acc=0.75`)**: Raises Val Balanced Acc slightly (`57.82% -> 60.23%`), but drops Val Accuracy by `-5.0%` (`80.14% -> 75.15%`) and slightly lowers QWK (`0.7947 -> 0.7900`).
+  - **Implemented Q1 setting (`min_acc=0.80, w_sev=0.20` on Validation)**: Validation = **`80.16%` Acc, `81.86%` Severe Recall, `0.7932` QWK, `57.85%` Balanced Acc**; Held-Out Test = **`80.66%` Acc, `0.8054` QWK, `55.41%` Macro-F1, `57.25%` Balanced Acc, `0.8948` OvR-AUC, `79.24%` Severe (3+4) Recall**.
+  - **Lowering threshold floor on Validation (`min_acc=0.75`)**: Raises Val Balanced Acc slightly (`57.85% -> 60.23%`), but drops Val Accuracy by `-5.0%` (`80.16% -> 75.15%`) and slightly lowers QWK (`0.7932 -> 0.7900`).
   - **Unconstrained max Balanced Acc (`min_acc=0.00`)**: Hits a natural ceiling at **`60.39%` Val Balanced Acc** while pulling Accuracy down to **`67.08%`**.
   - **Pure Balanced Bayes (`p / class_prior`)**: Gives `53.23%` Val Balanced Acc and drops Overall Accuracy to **`13.76%`**.
-- **Final Call**: Because `Grade 1 (Mild DR)` represents `7.0%` of scans with subtle early dots overlapping heavily with `Grade 0`, `70%+` 5-class Balanced Accuracy is not achievable cleanly on Kaggle EyePACS without severe overfitting/accuracy collapse. Keeping **`ConvNeXt-Tiny (4x TTA)`** at **`80.77%` Acc / `0.8067` QWK / `75.42%` Severe Recall / `56.99%` Balanced Acc** delivers the best, non-overfitted overall balance across all models.
+- **Final Call**: Because `Grade 1 (Mild DR)` represents `7.0%` of scans with subtle early dots overlapping heavily with `Grade 0` (and `<0.3%` of scans in the 35,126 dataset are dark/flat quality outliers), `70%+` or `80%+` 5-class Balanced Accuracy is not achievable cleanly on Kaggle EyePACS without invalid cherry-picking. Optimising **`ConvNeXt-Tiny (4x TTA)`** thresholds on Validation (`min_acc=0.80, w_sev=0.20`) lifts Severe (`3+4`) Recall cleanly (**`81.86%` Val / `79.24%` Test**) while keeping Overall Accuracy **`80.66%`**, QWK **`0.8054`**, and OvR-AUC **`0.8948`**.
