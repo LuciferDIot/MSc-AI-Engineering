@@ -1,0 +1,26 @@
+Diabetic Retinopathy Detection Dataset (Kaggle)
+=================================================
+
+Due to GitHub file size limits (~91 GB across 88,702 retinal images), the
+`train/` and `test/` image directories are excluded by .gitignore. Only
+`trainLabels.csv` is stored in this repository.
+
+Download & Placement:
+  URL   : https://www.kaggle.com/competitions/diabetic-retinopathy-detection
+  CLI   : kaggle competitions download -c diabetic-retinopathy-detection
+  Place : Extract `train/` and `test/` directly into this directory:
+          Data Mining/CW/Q1/diabetic-retinopathy-detection/
+
+Citation (Harvard):
+  Dugas, E., Jared, Jorge, & Cukierski, W. (2015). Diabetic Retinopathy
+  Detection. Kaggle. Available at:
+  https://www.kaggle.com/competitions/diabetic-retinopathy-detection
+
+Citation (BibTeX):
+  @misc{diabetic-retinopathy-detection,
+      author = {Emma Dugas and Jared and Jorge and Will Cukierski},
+      title = {Diabetic Retinopathy Detection},
+      year = {2015},
+      howpublished = {\url{https://www.kaggle.com/competitions/diabetic-retinopathy-detection}},
+      note = {Kaggle}
+  }

@@ -1,0 +1,16 @@
+World Bank Open Data - Public Health Indicators (Task 1)
+==========================================================
+
+Included extract:
+  - public_health_wdi_2014_2024.csv
+
+Source:
+  World Bank Open Data / World Development Indicators (WDI)
+  https://databank.worldbank.org/source/world-development-indicators
+  Indicators: SP.DYN.LE00.IN (Life Expectancy at Birth),
+              SP.DYN.IMRT.IN (Infant Mortality Rate per 1,000 live births)
+  Countries : United States, Cuba, Japan, South Africa, United Kingdom (2014-2024)
+
+Citation:
+  World Bank (2026). World Development Indicators (SP.DYN.LE00.IN,
+  SP.DYN.IMRT.IN). Available via WDI.
