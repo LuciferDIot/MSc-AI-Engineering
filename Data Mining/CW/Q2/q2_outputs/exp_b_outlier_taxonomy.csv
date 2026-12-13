@@ -1,5 +1,5 @@
 Feature,Global_IQR_1.5x,Global_Z_GT3,Contextual_MAD_Z4,Collective_4h_Flatline
-CO(GT),230,103,82,4
+CO(GT),230,103,70,7
 PT08.S1(CO),91,46,26,0
 C6H6(GT),179,95,43,0
 PT08.S2(NMHC),40,28,4,0

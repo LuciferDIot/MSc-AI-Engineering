@@ -1,7 +1,7 @@
 Feature,Method,MAE,RMSE
 CO(GT),Linear_Interp,0.392,0.576
-CO(GT),Seasonal_Linear_Interp,0.366,0.525
+CO(GT),Seasonal_Linear_Interp,0.365,0.524
 NOx(GT),Linear_Interp,40.902,66.973
-NOx(GT),Seasonal_Linear_Interp,39.363,63.524
+NOx(GT),Seasonal_Linear_Interp,39.181,63.455
 NO2(GT),Linear_Interp,10.133,14.597
-NO2(GT),Seasonal_Linear_Interp,9.976,14.167
+NO2(GT),Seasonal_Linear_Interp,10.017,14.195

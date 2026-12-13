@@ -6,13 +6,11 @@ output:
     latex_engine: xelatex
     number_sections: true
     highlight: tango
-mainfont: Segoe UI
-monofont: Consolas
 fontsize: 10pt
 colorlinks: true
 linkcolor: rp
 urlcolor: rp
-geometry: a4paper,top=2cm,bottom=2cm,left=1.8cm,right=1.8cm
+geometry: a4paper,top=1.9cm,bottom=1.9cm,left=1.8cm,right=1.8cm
 header-includes:
   - '\usepackage{amsmath,amssymb,xcolor,titlesec,fancyhdr,lastpage,titling}'
   - '\definecolor{rp}{HTML}{4B1E6E}\definecolor{rd}{HTML}{1E293B}\definecolor{rm}{HTML}{475569}'
@@ -30,271 +28,333 @@ header-includes:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE, message = FALSE, warning = FALSE,
-  fig.align = "center", fig.width = 6.8, fig.height = 3.4, out.width = "100%"
+  fig.align = "center", fig.width = 6.8, fig.height = 2.9, out.width = "100%"
 )
 options(width = 76)
-# Avoid loading MASS globally so dplyr::select() remains active
+# Keep MASS unattached so dplyr::select() remains active
 library(tidyverse)
 library(car)
 library(lmtest)
 library(pROC)
 library(ResourceSelection)
-theme_set(theme_minimal(base_size = 9))
+theme_set(theme_minimal(base_size = 8.5))
 ```
 
 # Task 1: Public Health Indicators and Visualisation (2014 to 2024)
 
-**World Bank Open Data** (`WDI`) was collected for the United States, Cuba, Japan, South Africa, and the United Kingdom across 2014 to 2024 ($11$ recent years, $55$ rows). Health Expenditure (`SH.XPD.CHEX.PC.CD`) was excluded because $7$ entries in 2021 to 2024 are missing, including all recent Cuban data. **Life Expectancy at Birth** (`SP.DYN.LE00.IN`, years) and **Infant Mortality Rate** (`SP.DYN.IMRT.IN`, per $1,000$ live births) were selected because both have **zero missing values**.
+World Bank data (`WDI`) covers the US, Cuba, Japan, South Africa, and the UK over 2014 to 2024 (11 years, 55 rows). Health Expenditure was omitted (7 missing entries in 2021 to 2024), whereas Life Expectancy (`SP.DYN.LE00.IN`) and Infant Mortality (`SP.DYN.IMRT.IN`) contain zero missing values.
 
-```{r task1, fig.height=3.2}
-# Load WDI data and verify no missing or duplicate entries
+```{r task1, fig.height=2.65}
+lv_c <- c("Japan", "United Kingdom", "United States", "Cuba", "South Africa")
 wdi <- read_csv("public_health_wdi_2014_2024.csv", show_col_types = FALSE) |>
-  mutate(country = factor(
-    country, c("Japan", "United Kingdom", "United States", "Cuba", "South Africa")
-  ))
-stopifnot(sum(is.na(wdi)) == 0L, sum(duplicated(wdi[, c("country", "year")])) == 0L)
-pal <- c("Japan" = "#0072B2", "United Kingdom" = "#009E73",
-         "United States" = "#D55E00", "Cuba" = "#CC79A7", "South Africa" = "#E69F00")
-
-# Helper producing the two required charts
-plot_wdi <- function(y_col, ttl, ylab, cap, log_y = FALSE, covid = FALSE) {
-  p <- ggplot(wdi, aes(year, .data[[y_col]], colour = country))
-  if (covid) p <- p + annotate("rect", xmin = 2019.7, xmax = 2022.3,
-                               ymin = -Inf, ymax = Inf, fill = "grey90", alpha = 0.6)
-  p <- p + geom_line(linewidth = 1) + geom_point(size = 1.6) +
+  mutate(country = factor(country, lv_c))
+stopifnot(sum(is.na(wdi)) == 0L, sum(duplicated(wdi[c("country", "year")])) == 0L)
+pal <- c(
+  Japan = "#0072B2", "United Kingdom" = "#009E73",
+  "United States" = "#D55E00", Cuba = "#CC79A7", "South Africa" = "#E69F00"
+)
+pw <- function(y, ttl, ylab, cap, ly = FALSE, cv = FALSE) {
+  p <- ggplot(wdi, aes(year, .data[[y]], colour = country))
+  if (cv) {
+    p <- p + annotate(
+      "rect", xmin = 2019.7, xmax = 2022.3, ymin = -Inf, ymax = Inf,
+      fill = "grey90", alpha = 0.6
+    )
+  }
+  p <- p + geom_line(linewidth = 1) + geom_point(size = 1.4) +
     scale_colour_manual(values = pal) +
     scale_x_continuous(breaks = seq(2014, 2024, 2)) +
     theme(legend.position = "bottom") +
     labs(title = ttl, x = "Year", y = ylab, colour = NULL, caption = cap)
-  if (log_y) p <- p + scale_y_log10(breaks = c(2, 4, 6, 10, 20, 30))
+  if (ly) p <- p + scale_y_log10(breaks = c(2, 4, 6, 10, 20, 30))
   p
 }
-plot_wdi("life_exp", "Life Expectancy at Birth (2014-2024)", "Years",
-         "Source: World Bank (SP.DYN.LE00.IN)", covid = TRUE)
-plot_wdi("infant_mort", "Infant Mortality Rate (2014-2024, Log10 Scale)",
-         "Deaths / 1,000 live births", "Source: World Bank (SP.DYN.IMRT.IN)", log_y = TRUE)
+pw("life_exp", "Life Expectancy at Birth (2014 to 2024)",
+   "Years", "World Bank (SP.DYN.LE00.IN)", cv = TRUE)
+pw("infant_mort", "Infant Mortality Rate (2014 to 2024, Log10 Scale)",
+   "Deaths / 1,000 births (log10)", "World Bank (SP.DYN.IMRT.IN)", ly = TRUE)
 ```
 
-**Interpretation:** Japan performs best overall ($83.6$ to $84.0$ years, IMR $2.1$ to $1.8$), and the UK remains steady ($81.3$ to $81.4$ years, IMR $3.9$ to $4.1$). The US falls behind peers, dipping during COVID-19 ($78.8$ to $76.3$ in 2021, back to $78.9$) with little IMR progress ($5.8$ to $5.5$). Cuba matched US longevity before the pandemic ($77.4$), dropped $4.2$ years to $73.2$ in 2021 before rebounding ($78.3$), yet shows an unexpected IMR rise ($4.8$ to $6.8$), overtaking the US after 2019. South Africa achieved the steepest IMR drop ($30.7$ to $24.2$) with lower longevity ($63.2$ to $66.3$, $62.0$ in 2021). Using a $\log_{10}$ axis keeps the lower curves distinct and easy to compare.
+Japan leads (`83.6` to `84.0` yr, IMR `2.1` to `1.8`), followed by the UK (`81.3` to `81.4` yr). The US dipped in COVID-19 (`78.8` to `76.3` in 2021) with stagnant IMR (`5.8` to `5.5`). Cuba tracked just below the US before 2020 (`77.4` vs `78.8` in 2019), dropped `4.2` years in 2021, and rose in IMR (`4.8` to `6.8`), overtaking the US. South Africa reduced IMR spread (`30.7` to `24.2`) with lower longevity (`63.2` to `66.3`). The $\log_{10}$ axis separates low-IMR trajectories clearly.
 
 # Task 2: Student Performance and AI Usage Analysis
 
 ## Descriptive Analysis and Integrity Audit
 
-Generating `student_performance_2625227.csv` (`RGU_INDEX <- 2625227`) yields $10,050$ rows and $26$ columns. Auditing detects $50$ exact duplicate records ($0.5\%$), leaving $10,000$ unique students (`final_score` $\bar{x} = 49.68, s = 9.10$). Twelve numeric features miss $250$ entries ($2.5\%$) each, leaving $7,403$ complete rows ($74.03\%$). Both `passed` and `performance_category` come directly from `final_score`, so keeping them would leak the target outcome. Also, `uses_ai == 0` forces `"None"` across `ai_tools_used` and `ai_usage_purpose`, creating duplicate predictor columns.
+Deduplicating `student_performance_2625227.csv` (`RGU_INDEX <- 2625227`) retains 10,000 students from 10,050 rows (`final_score` $\bar{x} = 49.68, s = 9.10$), with 250 NAs across 12 numeric fields (`7,403` complete cases). `passed` and `performance_category` leak `final_score`, and `uses_ai == 0` forces `"None"` in `ai_tools_used` and `ai_usage_purpose`.
 
-```{r task2-eda}
-stu <- read_csv("student_performance_2625227.csv", show_col_types = FALSE) |> distinct()
-num_c <- names(stu)[sapply(stu, is.numeric)]
-cors <- setNames(map_dbl(num_c, \(c) cor(stu[[c]], stu$final_score, use = "complete.obs")), num_c)
-round(sort(cors[!names(cors) %in% c("final_score", "passed")], decreasing = TRUE)[1:6], 3)
-
-# Test AI adoption and tool differences on final_score
-t_ai <- t.test(final_score ~ uses_ai, data = stu)
+```{r task2-eda, fig.height=2.1}
+raw_s <- read_csv("student_performance_2625227.csv", show_col_types = FALSE)
+stu <- distinct(raw_s)
+cat(sprintf("raw=%d | unique=%d | complete=%d | mean=%.2f | sd=%.2f\n",
+            nrow(raw_s), nrow(stu), sum(complete.cases(stu)),
+            mean(stu$final_score), sd(stu$final_score)))
+nc <- names(stu)[sapply(stu, is.numeric)]
+cors <- map_dbl(nc, \(c) cor(stu[[c]], stu$final_score, use = "complete.obs"))
+round(sort(setNames(cors, nc)[!nc %in% c("final_score", "passed")], TRUE)[1:5], 3)
+ta <- t.test(final_score ~ uses_ai, data = stu)
 av <- summary(aov(final_score ~ factor(ai_tools_used), data = stu))[[1]]
-tibble(Test = c("Welch t (uses_ai)", "ANOVA (ai_tools_used)"),
-       Stat = round(c(t_ai$statistic, av$`F value`[1]), 3),
-       p = round(c(t_ai$p.value, av$`Pr(>F)`[1]), 4)) |> knitr::kable()
+tibble(
+  Test = c("Welch t (uses_ai)", "ANOVA (ai_tools_used)"),
+  Stat = round(c(ta$statistic, av$`F value`[1]), 3),
+  p = round(c(ta$p.value, av$`Pr(>F)`[1]), 4)
+) |> knitr::kable()
+ggplot(stu, aes(factor(uses_ai, c(0, 1), c("No AI", "Uses AI")),
+                final_score, fill = factor(uses_ai))) +
+  geom_boxplot(alpha = 0.65, width = 0.35, show.legend = FALSE) +
+  labs(title = "Final Score by AI Usage", x = NULL, y = "Final Score")
 ```
 
-Although $65.2\%$ of students use AI, AI use shows **no meaningful impact** on `final_score` ($t = 0.204, p = 0.838$, ANOVA $F = 1.244, p = 0.280$). Scores link instead to `last_exam_score` ($r = 0.755$), `assignment_scores_avg` ($r = 0.645$), `study_hours_per_day` ($r = 0.486$), `concept_understanding_score` ($r = 0.476$), `attendance_percentage` ($r = 0.314$), and `class_participation_score` ($r = 0.089$).
+Although 65.2% use AI, usage yields no score difference ($t = 0.204, p = 0.838$, ANOVA $F = 1.244, p = 0.280$). Scores correlate instead with `last_exam_score` ($r = 0.755$), `assignment_scores_avg` ($r = 0.645$), `study_hours_per_day` ($r = 0.486$), `concept_understanding_score` ($r = 0.476$), and `attendance_percentage` ($r = 0.314$).
 
 ## Predictive Modelling, Improvement and Diagnostics
 
-Data is split $80/20$ ($n_{\text{train}} = 8,000, n_{\text{test}} = 2,000$) **before** filling missing numbers with **training medians** to prevent test leakage and avoid skew pull. Starting from linear regression $Y_i = \beta_0 + \sum_{j=1}^p \beta_j X_{ij} + \varepsilon_i$ (converting text columns to factors), the model was improved by removing redundant `"None"` columns (`ai_tools_used`, `ai_usage_purpose`), running stepwise AIC selection (`step()`), and checking via Box-Cox and quadratic terms that keeping `final_score` untransformed fits best.
+An 80/20 split ($n_{\text{train}} = 8,000, n_{\text{test}} = 2,000$) precedes training-median imputation to prevent test leakage. Starting from $Y_i = \beta_0 + \sum_{j=1}^p \beta_j X_{ij} + \varepsilon_i$, removing redundant `"None"` columns, running stepwise AIC (`step()`), and testing Box-Cox ($\hat{\lambda} = 1.00$) plus centred quadratic `last_exam_score` confirm an additive linear model performs best.
 
-```{r task2-model, fig.height=4.4}
+```{r task2-model, fig.height=3.45}
 set.seed(2625227)
 sm <- stu |>
   mutate(across(c(gender, grade_level, ai_tools_used, ai_usage_purpose), factor),
          uses_ai = factor(uses_ai, c(0, 1), c("No", "Yes"))) |>
   dplyr::select(-student_id, -passed, -performance_category)
-idx <- sample(seq_len(nrow(sm)), floor(0.8 * nrow(sm)))
-tr <- sm[idx, ]
-te <- sm[-idx, ]
-for (c in names(tr)) if (is.numeric(tr[[c]]) && c != "final_score") {
-  m <- median(tr[[c]], na.rm = TRUE)
-  tr[[c]][is.na(tr[[c]])] <- m
-  te[[c]][is.na(te[[c]])] <- m
+ix <- sample(seq_len(nrow(sm)), floor(0.8 * nrow(sm)))
+tr <- sm[ix, ]
+te <- sm[-ix, ]
+for (c in names(tr)) {
+  if (is.numeric(tr[[c]]) && c != "final_score") {
+    m <- median(tr[[c]], na.rm = TRUE)
+    tr[[c]][is.na(tr[[c]])] <- m
+    te[[c]][is.na(te[[c]])] <- m
+  }
 }
-
-m_base <- lm(final_score ~ ., data = tr)
-m_step <- step(lm(final_score ~ . - ai_tools_used - ai_usage_purpose, data = tr),
-               direction = "both", trace = 0)
-bc <- MASS::boxcox(m_step, plotit = FALSE)
-m_quad <- lm(update(formula(m_step), . ~ . + I(last_exam_score^2)), data = tr)
+mb <- lm(final_score ~ ., data = tr)
+ms <- step(lm(final_score ~ . - ai_tools_used - ai_usage_purpose, data = tr),
+           direction = "both", trace = 0)
+bc <- MASS::boxcox(ms, plotit = FALSE)
+q_fml <- update(formula(ms),
+                . ~ . + I((last_exam_score - mean(tr$last_exam_score))^2))
+mq <- lm(q_fml, data = tr)
 rmse <- \(y, p) sqrt(mean((y - p)^2))
-tibble(Model = c("Baseline OLS", "Stepwise AIC"),
-       Terms = c(length(coef(m_base)), length(coef(m_step))),
-       AIC = round(c(AIC(m_base), AIC(m_step)), 1),
-       Adj_R2 = round(c(summary(m_base)$adj.r.squared,
-                        summary(m_step)$adj.r.squared), 4),
-       Test_RMSE = round(c(rmse(te$final_score, predict(m_base, te)),
-                           rmse(te$final_score, predict(m_step, te))), 4)) |>
-  knitr::kable()
-cat(sprintf("Box-Cox optimal lambda = %.2f | Quadratic dAIC = %+.2f\n",
-            bc$x[which.max(bc$y)], AIC(m_quad) - AIC(m_step)))
-
-# Check assumptions and influential observations
-ck <- cooks.distance(m_step)
-m_nc <- lm(formula(m_step), data = tr[ck <= 4 / nrow(tr), ])
-tibble(BP_p = round(lmtest::bptest(m_step)$p.value, 4),
-       DW = round(lmtest::dwtest(m_step)$statistic, 3),
-       Max_VIF = round(max(car::vif(m_step)), 3),
-       NoCook_RMSE = round(rmse(te$final_score, predict(m_nc, te)), 4)) |>
-  knitr::kable()
-par(mfrow = c(2, 2))
-plot(m_step)
+tibble(
+  Model = c("Baseline OLS", "Stepwise AIC"),
+  Terms = c(length(attr(terms(mb), "term.labels")),
+            length(attr(terms(ms), "term.labels"))),
+  AIC = round(c(AIC(mb), AIC(ms)), 1),
+  Adj_R2 = round(c(summary(mb)$adj.r.squared,
+                   summary(ms)$adj.r.squared), 4),
+  Test_RMSE = round(c(rmse(te$final_score, predict(mb, te)),
+                      rmse(te$final_score, predict(ms, te))), 4)
+) |> knitr::kable()
+sel_t <- paste(attr(terms(ms), "term.labels"), collapse = ", ")
+cat(strwrap(paste("Selected:", sel_t), width = 72), sep = "\n")
+cat(sprintf("lam=%.2f | quad dAIC=%+.2f\n",
+            bc$x[which.max(bc$y)], AIC(mq) - AIC(ms)))
+ck <- cooks.distance(ms)
+mn <- lm(formula(ms), data = tr[ck <= 4 / nrow(tr), ])
+tibble(
+  BP_p = round(lmtest::bptest(ms)$p.value, 4),
+  DW = round(lmtest::dwtest(ms)$statistic, 3),
+  Max_VIF = round(max(car::vif(ms)), 3),
+  NoCook_RMSE = round(rmse(te$final_score, predict(mn, te)), 4)
+) |> knitr::kable()
+par(mfrow = c(2, 2), mar = c(3.6, 4.2, 1.9, 0.8),
+    cex.lab = 0.85, cex.axis = 0.8)
+plot(ms, pch = 16, col = rgb(0, 0, 0, 0.14))
 par(mfrow = c(1, 1))
 ```
 
-Selecting $7$ predictors reduces AIC by $30.4$ ($48806.5$ to $48776.1$), improves Adjusted $R^2$ ($0.6859$ to $0.6862$), and lowers Test RMSE ($5.1550$ to $5.1501$). Diagnostics confirm regression assumptions hold: errors have uniform spread (Breusch-Pagan $p = 0.8927$), Q-Q residuals follow normality, errors are independent (Durbin-Watson $\text{DW} = 1.976$), and predictors show low overlap ($\max\text{VIF} = 2.212 < 5$). Removing $388$ rows with Cook's distance $D_i > 4/n$ leaves Test RMSE unchanged ($5.1501$), verifying they are valid records.
+Stepwise AIC keeps 7 terms (`study_hours_per_day`, borderline `ai_generated_content_pct` $p = 0.139$, `last_exam_score`, `assignment_scores_avg`, `attendance_percentage`, `concept_understanding_score`, `class_participation_score`), reducing AIC by 30.4 and Test RMSE (`5.1550` to `5.1501`). Breusch-Pagan $p = 0.8927$, Q-Q normality, $\max\text{VIF} = 2.212$, and $\text{DW} = 1.976$ hold, and omitting 388 points with Cook's $D_i > 4/n$ leaves RMSE unchanged (`5.1501`).
 
 # Task 3: Reusable R Function `analyse_dataset()`
 
-`analyse_dataset()` checks inputs, classifies numeric and categorical columns, fills missing entries using mean or mode, flags outliers using three selectable choices (`"iqr"` $[Q_1 - 1.5\,\text{IQR}, Q_3 + 1.5\,\text{IQR}]$ default for skewed variables, plus `"zscore"` $|z|>3$ and `"mad"` $>3.5$), plots summaries, and applies backward-AIC selection for continuous (`lm`) or binary ($\text{logit}(\pi_i) = \mathbf{x}_i^\top \boldsymbol{\beta}$, `glm`) targets with printed diagnostics.
+`analyse_dataset()` classifies inputs, imputes numeric NAs by mean and factors by mode, detects outliers via `"iqr"`, `"zscore"`, or `"mad"`, plots summaries, and fits backward-AIC `lm` or binary `glm` with train-only imputation inside the split.
 
-```{r task3-fn, fig.height=4.2}
-analyse_dataset <- function(data, response = NULL,
-                            outlier_method = c("iqr", "zscore", "mad"),
-                            plot = TRUE, plot_vars = plot, verbose = TRUE, seed = 2625227) {
-  if (!is.data.frame(data) || nrow(data) == 0L || ncol(data) == 0L)
-    stop("'data' must be non-empty.")
-  outlier_method <- match.arg(outlier_method)
-  if (!is.null(response) && (!is.character(response) ||
-      length(response) != 1L || !(response %in% names(data))))
-    stop("'response' must name one column.")
-
-  # (a) Convert Inf/-Inf to NA and classify column types
-  df <- as_tibble(data) |>
-    mutate(across(where(is.numeric), \(x) ifelse(is.finite(x), x, NA_real_)))
-  types <- tibble(variable = names(df),
-    kind = map_chr(df, \(x) if (is.numeric(x)) "Quantitative" else "Qualitative"))
-
-  # (b) Count NAs and impute numeric -> mean, categorical -> mode
-  miss <- tibble(variable = names(df), kind = types$kind,
-                 n_missing = map_int(df, \(x) sum(is.na(x))))
-  clean <- df
-  for (nm in names(clean)) {
-    x <- clean[[nm]]
-    if (all(is.na(x))) next
-    if (is.numeric(x)) { if (anyNA(x)) clean[[nm]][is.na(x)] <- mean(x, na.rm = TRUE) }
-    else {
-      tb <- table(as.character(x[!is.na(x)]))
+```{r task3-fn, fig.height=3.0}
+fill_na <- function(d, ref = NULL) {
+  for (nm in names(d)) {
+    x <- d[[nm]]
+    rx <- if (is.null(ref)) x else ref[[nm]]
+    if (all(is.na(rx))) next
+    if (is.numeric(rx)) {
+      if (anyNA(x)) d[[nm]][is.na(x)] <- mean(rx, na.rm = TRUE)
+    } else {
+      tb <- table(as.character(rx[!is.na(rx)]))
       ch <- as.character(x)
       ch[is.na(ch)] <- names(tb)[which.max(tb)]
-      clean[[nm]] <- factor(ch)
+      d[[nm]] <- factor(ch)
     }
   }
+  d
+}
 
-  # (c) Count outliers by selected rule (IQR default)
-  num_c <- types$variable[types$kind == "Quantitative"]
-  outliers <- map(num_c, \(nm) {
-    x <- clean[[nm]]
-    if (sd(x) == 0) return(tibble(variable = nm, method = outlier_method, n_out = 0L))
-    ix <- if (outlier_method == "iqr") {
-      q <- quantile(x, c(0.25, 0.75))
-      v <- q[2] - q[1]
-      which(x < q[1] - 1.5 * v | x > q[2] + 1.5 * v)
-    } else if (outlier_method == "zscore") which(abs((x - mean(x)) / sd(x)) > 3)
-    else {
-      m <- median(x)
-      s <- mad(x, constant = 1.4826)
-      if (s == 0) integer(0) else which(abs(x - m) / s > 3.5)
-    }
-    tibble(variable = nm, method = outlier_method, n_out = length(ix))
-  }) |> bind_rows()
+flag_out <- function(x, method) {
+  ok <- x[!is.na(x)]
+  if (length(ok) < 2L || sd(ok) == 0) return(integer(0))
+  if (method == "iqr") {
+    q <- quantile(ok, c(0.25, 0.75))
+    v <- q[2] - q[1]
+    return(which(x < q[1] - 1.5 * v | x > q[2] + 1.5 * v))
+  }
+  if (method == "zscore") return(which(abs((x - mean(ok)) / sd(ok)) > 3))
+  m <- median(ok)
+  s <- mad(ok, constant = 1.4826)
+  if (s == 0) integer(0) else which(abs(x - m) / s > 3.5)
+}
+
+analyse_dataset <- function(data, response = NULL,
+                            outlier_method = c("iqr", "zscore", "mad"),
+                            plot = TRUE, plot_vars = plot,
+                            verbose = TRUE, seed = 2625227) {
+  if (!is.data.frame(data) || nrow(data) == 0L) stop("'data' empty.")
+  outlier_method <- match.arg(outlier_method)
+  if (!is.null(response) && !(response %in% names(data))) {
+    stop("Invalid 'response'.")
+  }
+  df <- as_tibble(data) |>
+    mutate(across(where(is.numeric), \(x) ifelse(is.finite(x), x, NA_real_)))
+  types <- tibble(
+    variable = names(df),
+    kind = map_chr(df, \(x) if (is.numeric(x)) "Quant" else "Qual")
+  )
+  miss <- tibble(variable = names(df), kind = types$kind,
+                 n_NA = map_int(df, \(x) sum(is.na(x))))
+  clean <- fill_na(df)
+  num_c <- types$variable[types$kind == "Quant"]
+  out <- map(num_c, \(nm) tibble(
+    variable = nm, method = outlier_method,
+    n_out = length(flag_out(clean[[nm]], outlier_method))
+  )) |> bind_rows()
   if (verbose) {
-    print(as.data.frame(left_join(miss, outliers |> dplyr::select(-method), by = "variable")),
+    print(as.data.frame(left_join(miss, out[, c(1, 3)], by = "variable")),
           row.names = FALSE)
   }
 
-  # (d) Plot histograms and bar charts
   plots <- list()
-  if (plot && length(num_c) > 0L)
-    plots$num <- clean |> dplyr::select(all_of(num_c)) |> pivot_longer(everything()) |>
-      ggplot(aes(value)) + geom_histogram(bins = 20, fill = "#2b6cb0", colour = "white") +
-      facet_wrap(~ name, scales = "free", ncol = 4) +
-      labs(title = "Quantitative Distributions", x = NULL, y = NULL) +
-      theme_minimal(base_size = 7)
-  cat_c <- types$variable[types$kind == "Qualitative" &
-    map_int(clean[names(clean)], \(x) length(unique(x))) <= 20L]
-  if (plot && length(cat_c) > 0L)
-    plots$cat <- clean |> dplyr::select(all_of(cat_c)) |>
-      mutate(across(everything(), as.character)) |> pivot_longer(everything()) |>
-      count(name, value) |> ggplot(aes(reorder(value, n), n)) +
-      geom_col(fill = "#2f855a") + facet_wrap(~ name, scales = "free", ncol = 3) +
-      coord_flip() + labs(title = "Qualitative Frequencies", x = NULL, y = "Count")
+  if (plot && length(num_c) > 0L) {
+    plots$num <- clean |>
+      dplyr::select(all_of(num_c)) |>
+      pivot_longer(everything()) |>
+      ggplot(aes(value)) +
+      geom_histogram(bins = 20, fill = "#2b6cb0", colour = "white") +
+      facet_wrap(~name, scales = "free", ncol = 4) +
+      labs(title = "Quantitative Histograms", x = NULL, y = NULL) +
+      theme_minimal(base_size = 7.5)
+  }
+  cat_c <- types$variable[
+    types$kind == "Qual" &
+      map_int(clean, \(x) length(unique(x[!is.na(x)]))) <= 20L
+  ]
+  if (plot && length(cat_c) > 0L) {
+    plots$cat <- clean |>
+      dplyr::select(all_of(cat_c)) |>
+      mutate(across(everything(), as.character)) |>
+      pivot_longer(everything()) |>
+      count(name, value) |>
+      ggplot(aes(reorder(value, n), n)) +
+      geom_col(fill = "#2f855a") +
+      facet_wrap(~name, scales = "free", ncol = 3) +
+      coord_flip() +
+      scale_y_continuous(expand = expansion(mult = c(0, 0.24))) +
+      labs(title = "Qualitative Counts", x = NULL, y = NULL) +
+      theme_minimal(base_size = 7.5)
+  }
   if (plot_vars) {
     if (!is.null(plots$num)) print(plots$num)
     if (!is.null(plots$cat)) print(plots$cat)
   }
 
-  # (e) Fit lm or binary glm with backward AIC
   mod <- NULL
   if (!is.null(response)) {
-    dm <- clean[!is.na(df[[response]]), , drop = FALSE]
-    keep <- map_lgl(names(dm), \(nm) nm == response || (length(unique(dm[[nm]])) > 1L &&
-      (is.numeric(dm[[nm]]) || length(unique(dm[[nm]])) <= 30L)))
+    dm <- df[!is.na(df[[response]]), , drop = FALSE]
+    keep <- map_lgl(names(dm), \(nm) {
+      nv <- length(unique(dm[[nm]][!is.na(dm[[nm]])]))
+      nm == response || (nv > 1L && (is.numeric(dm[[nm]]) || nv <= 30L))
+    })
     dm <- dm[, keep, drop = FALSE]
     y <- dm[[response]]
     u <- length(unique(y))
-    if (u != 2L && !(is.numeric(y) && u > 2L)) stop("'response' must be continuous/binary.")
+    if (u != 2L && !(is.numeric(y) && u > 2L)) {
+      stop("Response must be binary or continuous.")
+    }
     set.seed(seed)
     ti <- sample(seq_len(nrow(dm)), floor(0.8 * nrow(dm)))
-    tr_d <- dm[ti, ]
-    te_d <- dm[-ti, ]
+    # Fit imputation strictly on training split
+    tr_r <- dm[ti, ]
+    tr_d <- fill_na(tr_r)
+    te_d <- fill_na(dm[-ti, ], tr_r)
+    fml <- reformulate(".", paste0("`", response, "`"))
     if (u > 2L) {
-      fit <- step(lm(reformulate(".", response), data = tr_d),
-                  direction = "backward", trace = 0)
+      fit <- step(lm(fml, data = tr_d), direction = "backward", trace = 0)
       pr <- predict(fit, te_d)
       yt <- te_d[[response]]
-      met <- tibble(Type = "Continuous lm", Terms = length(attr(terms(fit), "term.labels")),
-                    Adj_R2 = round(summary(fit)$adj.r.squared, 4),
-                    Test_RMSE = round(sqrt(mean((yt - pr)^2)), 4),
-                    BP_p = round(lmtest::bptest(fit)$p.value, 4),
-                    DW = round(lmtest::dwtest(fit)$statistic, 3))
+      bp <- tryCatch(lmtest::bptest(fit)$p.value, error = \(e) NA_real_)
+      dw <- tryCatch(lmtest::dwtest(fit)$statistic, error = \(e) NA_real_)
+      met <- tibble(
+        Type = "Continuous lm",
+        Terms = length(attr(terms(fit), "term.labels")),
+        Adj_R2 = round(summary(fit)$adj.r.squared, 4),
+        RMSE = round(sqrt(mean((yt - pr)^2)), 4),
+        BP_p = round(bp, 4), DW = round(dw, 3)
+      )
       if (plot) {
-        par(mfrow = c(2, 2))
-        plot(fit, which = c(1, 2, 3, 5))
+        par(mfrow = c(2, 2), mar = c(3.6, 4.2, 1.9, 0.8),
+            cex.lab = 0.85, cex.axis = 0.8)
+        plot(fit, which = c(1, 2, 3, 5), pch = 16, col = rgb(0, 0, 0, 0.14))
         par(mfrow = c(1, 1))
       }
     } else {
       lv <- sort(unique(dm[[response]]))
       tr_d[[response]] <- factor(tr_d[[response]], lv)
       te_d[[response]] <- factor(te_d[[response]], lv)
-      fit <- step(glm(reformulate(".", response), data = tr_d, family = binomial()),
+      fit <- step(glm(fml, data = tr_d, family = binomial()),
                   direction = "backward", trace = 0)
       pb <- predict(fit, te_d, type = "response")
       rc <- pROC::roc(as.numeric(te_d[[response]] == lv[2]), pb, quiet = TRUE)
-      hl <- tryCatch(ResourceSelection::hoslem.test(
-        as.numeric(tr_d[[response]] == lv[2]), fitted(fit), g = 10)$p.value, error = \(e) NA)
-      met <- tibble(Type = "Binary glm", Terms = length(attr(terms(fit), "term.labels")),
-                    AIC = round(AIC(fit), 1),
-                    Test_Acc = round(mean(factor(ifelse(pb >= 0.5, lv[2], lv[1]), lv) ==
-                      te_d[[response]]), 4),
-                    AUC = round(as.numeric(pROC::auc(rc)), 4), HL_p = round(hl, 4))
-      if (plot) pROC::plot.roc(rc, main = sprintf("Binary GLM ROC (AUC = %.3f)", met$AUC),
-                               col = "#2b6cb0")
+      hl <- tryCatch(
+        ResourceSelection::hoslem.test(
+          as.numeric(tr_d[[response]] == lv[2]), fitted(fit), g = 10
+        )$p.value,
+        error = \(e) NA_real_
+      )
+      cls <- factor(ifelse(pb >= 0.5, lv[2], lv[1]), lv)
+      met <- tibble(
+        Type = "Binary glm",
+        Terms = length(attr(terms(fit), "term.labels")),
+        AIC = round(AIC(fit), 1),
+        Acc = round(mean(cls == te_d[[response]]), 4),
+        AUC = round(as.numeric(pROC::auc(rc)), 4),
+        HL_p = round(hl, 4)
+      )
+      if (plot) {
+        ttl <- sprintf("Binary GLM ROC (AUC = %.4f)", met$AUC)
+        pROC::plot.roc(rc, main = ttl, col = "#2b6cb0")
+      }
     }
-    cat(strwrap(paste("Selected features:", paste(attr(terms(fit), "term.labels"), collapse = ", ")),
-                width = 74), sep = "\n")
+    trm <- paste(attr(terms(fit), "term.labels"), collapse = ", ")
+    cat(strwrap(paste("Selected:", trm), width = 72), sep = "\n")
     print(as.data.frame(met), row.names = FALSE)
     mod <- list(fit = fit, metrics = met)
   }
-  list(types = types, missing = miss, outliers = outliers,
+  list(types = types, missing = miss, outliers = out,
        cleaned = clean, plots = plots, model = mod)
 }
 
-# Validate continuous (final_score, IQR) and binary (passed, Z-score)
-rc <- analyse_dataset(stu |> dplyr::select(-student_id, -passed, -performance_category),
-                      response = "final_score")
-rb <- analyse_dataset(stu |> dplyr::select(-student_id, -final_score, -performance_category),
-                      response = "passed", outlier_method = "zscore",
-                      plot_vars = FALSE, verbose = FALSE)
-knitr::kable(rb$outliers |> filter(n_out > 0), caption = "Z-Score Outliers (>0)")
+rc <- analyse_dataset(
+  stu |> dplyr::select(-student_id, -passed, -performance_category),
+  response = "final_score"
+)
+rb <- analyse_dataset(
+  stu |> dplyr::select(-student_id, -final_score, -performance_category),
+  response = "passed", outlier_method = "zscore",
+  plot_vars = FALSE, verbose = FALSE
+)
+rmad <- analyse_dataset(mtcars, response = "mpg", outlier_method = "mad",
+                        plot = FALSE, verbose = FALSE)
+knitr::kable(rb$outliers |> filter(n_out > 0), caption = "Z-Score Outliers")
 ```
+
+Continuous verification yields `Adj_R2 = 0.6862`, `RMSE = 5.1500`, `BP_p = 0.9027`, and `DW = 1.976` under brief-mandated mean/mode imputation without test leakage. Binary `glm` achieves `Acc = 0.9065` and `AUC = 0.9281` across 11 terms (`HL_p = 0.015` reflects decile power at $n = 8,000$ near `final_score >= 40`). Testing `"mad"` on `mtcars` (`Terms = 3`, `Adj_R2 = 0.8908`, `RMSE = 4.6716`) confirms all three detectors.
 
 # References
 
-- World Bank (2026) *World Development Indicators (`SP.DYN.LE00.IN`, `SP.DYN.IMRT.IN`)*. Available via `WDI`.
+- World Bank (2026) *World Development Indicators (`SP.DYN.LE00.IN`, `SP.DYN.IMRT.IN`)*. Available via `WDI` and https://data.worldbank.org/.

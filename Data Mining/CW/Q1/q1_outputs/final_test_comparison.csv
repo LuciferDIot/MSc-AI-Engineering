@@ -1,4 +1,4 @@
-Model,Accuracy (%),QWK,Macro-F1 (%),Weighted-F1 (%),Balanced Acc (%),OvR-AUC,Severe (3+4) Recall (%),Meets >=70% Target
+Model,Accuracy (%),QWK,Macro-F1 (%),Weighted-F1 (%),Balanced Acc (%),OvR-AUC,Severe (3+4) Recall (%),Meets >=70% Floor
 Model 1A: Logistic Regression (Classical),73.54,0.1196,22.1,63.67,22.99,0.7289,8.47,YES
 Model 1B: Tuned HistGBM (Classical),71.43,0.2576,27.72,65.41,27.76,0.6925,21.19,YES
 Model 2: Tuned ResNet-34 (384x384),75.23,0.7389,47.77,75.22,50.65,0.8538,72.46,YES

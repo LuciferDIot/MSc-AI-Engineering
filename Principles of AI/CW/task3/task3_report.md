@@ -7,29 +7,23 @@
 - **Facts:** **I.** $\text{Lecturer}(\text{dr\_silva})$, **II.** $\text{Teaches}(\text{dr\_silva}, \text{artificial\_intelligence})$, **III.** $\text{Studies}(\text{kamal}, \text{artificial\_intelligence})$, **IV.** $\text{Course}(\text{artificial\_intelligence})$.
 
 ## Part B: FOL Inference
-By rule $\forall x,c((\text{Studies}(x,c)\land\text{Course}(c))\rightarrow\text{Student}(x))$, Facts III and IV show $\text{Student}(\text{kamal})$.
-1. **Kamal is a CS student (`True`):** Setting $x=\text{kamal}$ in Rule III proves $\text{ComputerScienceStudent}(\text{kamal})$.
-2. **Dr. Silva teaches Kamal (`True`):** Setting `dr_silva, artificial_intelligence, kamal` in Rule IV proves $\text{TeachesStudent}(\text{dr\_silva}, \text{kamal})$.
+Adding domain axiom $\forall x,c((\text{Studies}(x,c)\land\text{Course}(c))\rightarrow\text{Student}(x))$, Universal Instantiation ($x=\text{kamal}, c=\text{artificial\_intelligence}$) and Modus Ponens derive $\text{Student}(\text{kamal})$ from Facts III and IV, proving $\text{ComputerScienceStudent}(\text{kamal})$ and $\text{TeachesStudent}(\text{dr\_silva}, \text{kamal})$.
 
 ## Part C: Prolog Knowledge Base (`task3/university_kb.pl`)
 ```prolog
 % Facts I-IV
 lecturer(dr_silva).  teaches(dr_silva, artificial_intelligence).
 studies(kamal, artificial_intelligence).  course(artificial_intelligence).
-% Domain axiom & required rules
+% Domain axiom & required rules (invoking student/1 explicitly)
 student(X) :- studies(X, C), course(C).
-computer_science_student(X) :- studies(X, artificial_intelligence).
-teaches_student(L, S) :- lecturer(L), teaches(L, C), course(C), studies(S, C).
+computer_science_student(X) :- student(X), studies(X, artificial_intelligence).
+teaches_student(L, S) :- lecturer(L), course(C), student(S), teaches(L, C), studies(S, C).
 % Query: ?- computer_science_student(kamal). -> true.
 ```
-`task3/logic_chaining_verifier.ipynb` verifies `?- computer_science_student(kamal).` outputs **`true.`**
+`task3/logic_chaining_verifier.ipynb` confirms `?- computer_science_student(kamal).` outputs **`true.`**
 
 ## Part D: Forward Chaining
-1. **Facts:** `lecturer(dr_silva)`, `teaches(dr_silva, artificial_intelligence)`, `studies(kamal, artificial_intelligence)`, `course(artificial_intelligence)`.
-2. **Fired rules:** `computer_science_student(X)` (`{X/kamal}`) and `teaches_student/2`.
-3. **Derived:** `computer_science_student(kamal)` and `teaches_student(dr_silva, kamal)`.
-4. **Conclusion:** `computer_science_student(kamal)` = **`True`**.
+From Facts I to IV, Domain Axiom first derives `student(kamal)`, Rule 1 derives `computer_science_student(kamal)`, and Rule 2 derives `teaches_student(dr_silva, kamal)` (`True`).
 
 ## Part E: Backward Chaining
-- **I. Rule check:** Query `computer_science_student(kamal)` matches `computer_science_student(X)` (`{X/kamal}`) to test `studies(kamal, artificial_intelligence)`.
-- **II. Sub-goal trace:** `computer_science_student(kamal)` -> `studies(kamal, artificial_intelligence)` -> **Fact matched** -> **`true`**.
+Goal `computer_science_student(kamal)` matches Rule 1 (`{X/kamal}`), pushing subgoals `[student(kamal), studies(kamal, artificial_intelligence)]`. Resolving `student(kamal)` via `studies(kamal, C)` and `course(C)` matches Facts III and IV (`C = artificial_intelligence`), proving `true`.

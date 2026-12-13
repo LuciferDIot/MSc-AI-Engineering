@@ -40,21 +40,21 @@ library(cowplot)     # plot_grid() to arrange multi-panel ggplot diagnostics cle
 
 # Purpose and Scope of This Companion Guide
 
-This document serves as an **unconstrained personal study companion** (not submitted to Moodle) supporting the official submission (`Submission/2625227.Rmd` and `Submission/2625227.pdf`, which strictly obey the $\le 2,000$-word limit). Within this guide, every concept from CMM703 Chapters 01–10 is documented in plain language, **controlled ablation experiments** verify why each modelling choice outperforms alternatives, **one peer-reviewed SOTA paper per task** is reviewed, and a complete **Viva Defense Q&A Guide** prepares the author to defend every line of R code and every statistical judgement long after submission.
+This document serves as an **unconstrained personal study companion** (not submitted to Moodle) supporting the official submission (`Submission/2625227.Rmd` and `Submission/2625227.pdf`, which strictly obey the $\le 2,000$-word limit). Within this guide, every concept from CMM703 Chapters 01 to 10 is documented in plain language, **controlled ablation experiments** verify why each modelling choice outperforms alternatives, **one peer-reviewed SOTA paper per task** is reviewed, and a complete **Viva Defense Q&A Guide** prepares the author to defend every line of R code and every statistical judgement long after submission.
 
 ---
 
-# Task 1: Public Health Indicators & Visualisation (2014–2024)
+# Task 1: Public Health Indicators & Visualisation (2014 to 2024)
 
 ## Data Provenance & Indicator Selection Ablation
 
 Before locking two indicators, the **World Bank Open Data** API was queried via the `WDI` package across all five target countries (`United States`, `Cuba`, `Japan`, `South Africa`, `United Kingdom`) from 2010 to 2025. Comparing three candidate indicators revealed:
 
-- **Life Expectancy at Birth (`SP.DYN.LE00.IN`, total years):** 5/5 countries complete for every year 2010–2024 (0 missing values across 2014–2024).
-- **Infant Mortality Rate (`SP.DYN.IMRT.IN`, per 1,000 live births):** 5/5 countries complete for every year 2010–2024 (0 missing values across 2014–2024).
-- **Current Health Expenditure per Capita (`SH.XPD.CHEX.PC.CD`, US\$):** 7 missing rows across 2014–2024 (Cuba missing 2021–2024; Japan, South Africa, and the US missing 2024).
+- **Life Expectancy at Birth (`SP.DYN.LE00.IN`, total years):** 5/5 countries complete for every year 2010 to 2024 (0 missing values across 2014 to 2024).
+- **Infant Mortality Rate (`SP.DYN.IMRT.IN`, per 1,000 live births):** 5/5 countries complete for every year 2010 to 2024 (0 missing values across 2014 to 2024).
+- **Current Health Expenditure per Capita (`SH.XPD.CHEX.PC.CD`, US\$):** 7 missing rows across 2014 to 2024 (Cuba missing 2021 to 2024, Japan, South Africa, and the US missing 2024).
 
-The 2014–2024 extract (`11` consecutive recent years $\ge 10$ required, `55` country-year rows, `0` `NA`s) was frozen into `Submission/public_health_wdi_2014_2024.csv` so the report remains 100% reproducible offline.
+The 2014 to 2024 extract (`11` consecutive recent years $\ge 10$ required, `55` country-year rows, `0` `NA`s) was frozen into `Submission/public_health_wdi_2014_2024.csv` so the report remains 100% reproducible offline.
 
 ```{r task1-load-audit}
 # The frozen World Bank dataset is loaded using a relative path from Study_and_Viva_Notes/.
@@ -144,8 +144,8 @@ p2_imr
 
 ## Peer-Reviewed SOTA Reflection (Task 1)
 
-- **Paper:** Aburto, J.M., Schöley, J., Kashnitsky, I., Zhang, L., Rahal, C., Missov, T.I., Mills, M.C., Dowd, J.B. and Kashyap, R. (2022) 'Quantifying impacts of the COVID-19 pandemic through life-expectancy losses: a population-level study of 29 countries', *International Journal of Epidemiology*, 51(1), pp. 63–74. doi:10.1093/ije/dyab207.
-- **How it extends the pipeline:** The plots track aggregate period life expectancy (`SP.DYN.LE00.IN`), which drops sharply in 2020–2021 for the US ($78.8 \rightarrow 76.3$), Cuba ($77.4 \rightarrow 73.2$), and South Africa ($66.1 \rightarrow 62.0$). Aburto et al. (2022) go beyond visual line inspection by applying **Arriaga age- and cause-of-death decomposition** to separate losses attributable to working-age mortality (pronounced in the US) from old-age mortality (dominant in European peers). If sub-national age-specific mortality tables were included, adding Arriaga decomposition would explain *which age brackets* drove Cuba's 2021 spike and the US's prolonged 2020–2022 deficit.
+- **Paper:** Aburto, J.M., Schöley, J., Kashnitsky, I., Zhang, L., Rahal, C., Missov, T.I., Mills, M.C., Dowd, J.B. and Kashyap, R. (2022) 'Quantifying impacts of the COVID-19 pandemic through life-expectancy losses: a population-level study of 29 countries', *International Journal of Epidemiology*, 51(1), pp. 63 to 74. doi:10.1093/ije/dyab207.
+- **How it extends the pipeline:** The plots track aggregate period life expectancy (`SP.DYN.LE00.IN`), which drops sharply in 2020 to 2021 for the US ($78.8 \rightarrow 76.3$), Cuba ($77.4 \rightarrow 73.2$), and South Africa ($66.1 \rightarrow 62.0$). Aburto et al. (2022) go beyond visual line inspection by applying **Arriaga age- and cause-of-death decomposition** to separate losses attributable to working-age mortality (pronounced in the US) from old-age mortality (dominant in European peers). If sub-national age-specific mortality tables were included, adding Arriaga decomposition would explain *which age brackets* drove Cuba's 2021 spike and the US's prolonged 2020 to 2022 deficit.
 
 ---
 
@@ -155,8 +155,8 @@ p2_imr
 
 The dataset `Submission/student_performance_2625227.csv` was generated using `RGU_INDEX <- 2625227` inside the brief's `dataset_generator.Rmd` script. Inspecting the raw file exposes **four crucial data-integrity issues**:
 
-1. **Injected Duplicates:** Raw rows = `10,050`, but unique `student_id`s = `10,000`. Exactly **50 rows (`0.5%`) are exact duplicates** that must be removed with `distinct()` before splitting; otherwise, the same student could appear in both training and test sets (**duplicate-row leakage**).
-2. **Missingness Pattern (2.5% MCAR across 12 numeric features):** Exactly `250` rows are missing in each of 12 numeric columns. Critically, `complete.cases()` retains only **`7,403 / 10,000` (`74.03%`)** of students—meaning naive listwise deletion discards over a quarter of the cohort.
+1. **Injected Duplicates:** Raw rows = `10,050`, but unique `student_id`s = `10,000`. Exactly **50 rows (`0.5%`) are exact duplicates** that must be removed with `distinct()` before splitting, otherwise, the same student could appear in both training and test sets (**duplicate-row leakage**).
+2. **Missingness Pattern (2.5% MCAR across 12 numeric features):** Exactly `250` rows are missing in each of 12 numeric columns. Critically, `complete.cases()` retains only **`7,403 / 10,000` (`74.03%`)** of students, meaning naive listwise deletion discards over a quarter of the cohort.
 3. **Target Leakage Variables (`passed` and `performance_category`):** Both are deterministic functions of the target `final_score` (`passed = ifelse(final_score >= 40, 1, 0)` and `performance_category = cut(final_score, ...)`). Leaving them as predictors creates circular **target leakage**.
 4. **Structural Collinearity (`uses_ai == 0` vs `"None"`):** Whenever `uses_ai == 0`, `ai_tools_used == "None"` and `ai_usage_purpose == "None"` deterministically, causing rank deficiency (`NA` coefficients) and inflated VIFs if all three are included blindly in `lm()`.
 
@@ -255,7 +255,8 @@ r2_fn   <- function(y, yhat) 1 - sum((y - yhat)^2) / sum((y - mean(y))^2)
 
 # Helper: impute numeric predictors using ONLY training statistics (no test leakage).
 impute_train_stats <- function(tr_df, te_df, fun = median) {
-  tr_out <- tr_df; te_out <- te_df
+  tr_out <- tr_df
+  te_out <- te_df
   for (col in names(tr_df)) {
     if (is.numeric(tr_df[[col]]) && col != "final_score") {
       val <- fun(tr_df[[col]], na.rm = TRUE)
@@ -272,7 +273,8 @@ p_leak <- predict(m_leak, newdata = stu[-tr_idx, ] |> dplyr::select(-student_id)
 ok_l <- !is.na(p_leak)
 
 # Ablation B: Complete-case listwise deletion
-tr_cc <- na.omit(tr_raw); te_cc <- na.omit(te_raw)
+tr_cc <- na.omit(tr_raw)
+te_cc <- na.omit(te_raw)
 m_cc <- lm(final_score ~ ., data = tr_cc)
 p_cc <- predict(m_cc, newdata = te_cc)
 
@@ -305,16 +307,17 @@ knitr::kable(ablation_imp, caption = "Ablation 1: Target Leakage and Missing-Dat
 
 ## Baseline Model, Improvement Ablations & Rigorous Diagnostics
 
-In the baseline full model `m_med`, `ai_tools_used = "None"` and `ai_usage_purpose = "None"` are linearly dependent on `uses_ai = "No"`, producing aliased (`NA`) estimates and elevating `uses_ai` GVIF to `5.52`. In **Part (c)**, five candidate refinements are systematically evaluated:
+In the baseline full model `m_med`, `ai_tools_used = "None"` and `ai_usage_purpose = "None"` are linearly dependent on `uses_ai = "No"`, producing aliased (`NA`) estimates (`car::vif(m_med)` errors until those columns are dropped, where `m_clean_full` shows `uses_ai` GVIF = `5.52`). In **Part (c)**, five candidate refinements are systematically evaluated:
 
-1. Removing structural redundancy (`ai_tools_used`, `ai_usage_purpose`) and running **Stepwise AIC (`step(..., direction = "both")`)**;
-2. Adding **missingness indicators** (`_miss` flags per Ch. 04);
-3. Adding **centred polynomial terms** (`last_exam_c^2`, `study_hours_c^2`, Ch. 07);
-4. Profiling **Box-Cox ($\lambda$)** (`MASS::boxcox`, Ch. 07);
+1. Removing structural redundancy (`ai_tools_used`, `ai_usage_purpose`) and running **Stepwise AIC (`step(..., direction = "both")`)**,
+2. Adding **missingness indicators** (`_miss` flags per Ch. 04),
+3. Adding **centred polynomial terms** (`last_exam_c^2`, `study_hours_c^2`, Ch. 07),
+4. Profiling **Box-Cox ($\lambda$)** (`MASS::boxcox`, Ch. 07),
 5. **Outlier/influence sensitivity** (refitting without Cook's $D_i > 4/n$ observations).
 
 ```{r task2-model-improvement}
-tr <- d_med$tr; te <- d_med$te
+tr <- d_med$tr
+te <- d_med$te
 
 # Baseline full model
 m_base <- m_med
@@ -342,7 +345,7 @@ te_eng <- te |> mutate(
 m_miss <- lm(update(formula(m_step), . ~ . + exam_miss + assign_miss), data = tr_eng)
 m_poly <- lm(update(formula(m_step), . ~ . + I(last_exam_c^2) + I(study_c^2)), data = tr_eng)
 
-# Step 3: Box-Cox check (requires strictly positive response; min final_score = 18.1)
+# Step 3: Box-Cox check (requires strictly positive response, min final_score = 18.1)
 bc <- MASS::boxcox(m_step, plotit = FALSE)
 best_lam <- bc$x[which.max(bc$y)]
 
@@ -454,7 +457,7 @@ analyse_dataset <- function(data,
 
   # Standardise Inf / -Inf / NaN to NA so missing counts and summaries are safe (Ch. 04)
   df <- as_tibble(data) |>
-    mutate(across(where(is.numeric), \(x) { x[!is.finite(x)] <- NA_real_; x }))
+    mutate(across(where(is.numeric), \(x) ifelse(is.finite(x), x, NA_real_)))
 
   # --- (a) Variable type classification ---
   var_types <- tibble(
@@ -476,6 +479,36 @@ analyse_dataset <- function(data,
     names(tab)[which.max(tab)]
   }
 
+  # Helper for numeric mean / categorical mode imputation using optional reference
+  fill_missing <- function(target_df, ref_df = NULL) {
+    out_df <- target_df
+    for (i in seq_along(out_df)) {
+      nm  <- names(out_df)[i]
+      x   <- out_df[[nm]]
+      rx  <- if (is.null(ref_df)) x else ref_df[[nm]]
+      if (all(is.na(rx))) next
+      if (is.numeric(rx)) {
+        m_val <- mean(rx, na.rm = TRUE)
+        if (anyNA(x)) out_df[[nm]][is.na(x)] <- m_val
+      } else if (is.factor(rx) || is.character(rx) || is.logical(rx)) {
+        mode_val <- get_mode(as.character(rx))
+        if (anyNA(x)) {
+          if (is.factor(x)) {
+            ch <- as.character(x)
+            ch[is.na(ch)] <- mode_val
+            out_df[[nm]] <- factor(ch, levels = levels(rx))
+          } else if (is.logical(x)) {
+            out_df[[nm]][is.na(x)] <- as.logical(mode_val)
+          } else {
+            out_df[[nm]][is.na(x)] <- mode_val
+          }
+        }
+        if (is.character(out_df[[nm]])) out_df[[nm]] <- factor(out_df[[nm]])
+      }
+    }
+    out_df
+  }
+
   # --- (b) Missing-value count & mean (numeric) / mode (categorical) imputation ---
   missing_summary <- tibble(
     variable     = names(df),
@@ -485,34 +518,19 @@ analyse_dataset <- function(data,
     imputed_with = NA_character_
   )
 
-  df_clean <- df
-  for (i in seq_along(df_clean)) {
-    nm <- names(df_clean)[i]
-    x  <- df_clean[[nm]]
+  for (i in seq_along(df)) {
+    x <- df[[i]]
     if (all(is.na(x))) {
-      warning(sprintf("Column '%s' contains only NA values; skipping imputation.", nm))
+      warning(sprintf("Column '%s' contains only NA values, skipping imputation.", names(df)[i]))
       next
     }
     if (is.numeric(x)) {
-      m_val <- mean(x, na.rm = TRUE)
-      if (anyNA(x)) df_clean[[nm]][is.na(x)] <- m_val
-      missing_summary$imputed_with[i] <- sprintf("Mean (%.3f)", m_val)
+      missing_summary$imputed_with[i] <- sprintf("Mean (%.3f)", mean(x, na.rm = TRUE))
     } else if (is.factor(x) || is.character(x) || is.logical(x)) {
-      mode_val <- get_mode(as.character(x))
-      if (anyNA(x)) {
-        if (is.factor(x)) {
-          ch <- as.character(x); ch[is.na(ch)] <- mode_val
-          df_clean[[nm]] <- factor(ch)
-        } else if (is.logical(x)) {
-          df_clean[[nm]][is.na(x)] <- as.logical(mode_val)
-        } else {
-          df_clean[[nm]][is.na(x)] <- mode_val
-        }
-      }
-      if (is.character(df_clean[[nm]])) df_clean[[nm]] <- factor(df_clean[[nm]])
-      missing_summary$imputed_with[i] <- paste0("Mode (", mode_val, ")")
+      missing_summary$imputed_with[i] <- paste0("Mode (", get_mode(as.character(x)), ")")
     }
   }
+  df_clean <- fill_missing(df)
 
   # --- (c) Selectable univariate outlier detection (IQR default, Z-score, MAD) ---
   num_cols <- var_types |> filter(kind == "Quantitative") |> pull(variable)
@@ -528,18 +546,25 @@ analyse_dataset <- function(data,
       q1 <- quantile(x_ok, 0.25, names = FALSE)
       q3 <- quantile(x_ok, 0.75, names = FALSE)
       iqr_v <- q3 - q1
-      lb <- q1 - 1.5 * iqr_v; ub <- q3 + 1.5 * iqr_v
+      lb <- q1 - 1.5 * iqr_v
+      ub <- q3 + 1.5 * iqr_v
       idx <- which(x < lb | x > ub)
     } else if (outlier_method == "zscore") {
-      mu <- mean(x_ok); s <- sd(x_ok)
-      lb <- mu - 3 * s; ub <- mu + 3 * s
+      mu <- mean(x_ok)
+      s <- sd(x_ok)
+      lb <- mu - 3 * s
+      ub <- mu + 3 * s
       idx <- which(abs((x - mu) / s) > 3)
     } else {
-      med <- median(x_ok); md <- mad(x_ok, constant = 1.4826)
+      med <- median(x_ok)
+      md <- mad(x_ok, constant = 1.4826)
       if (md == 0) {
-        lb <- med; ub <- med; idx <- integer(0)
+        lb <- med
+        ub <- med
+        idx <- integer(0)
       } else {
-        lb <- med - 3.5 * md; ub <- med + 3.5 * md
+        lb <- med - 3.5 * md
+        ub <- med + 3.5 * md
         idx <- which(abs(x - med) / md > 3.5)
       }
     }
@@ -590,21 +615,22 @@ analyse_dataset <- function(data,
   if (!is.null(response)) {
     y_orig <- df[[response]]
     if (anyNA(y_orig)) {
-      df_mod <- df_clean[!is.na(y_orig), , drop = FALSE]
+      df_mod <- df[!is.na(y_orig), , drop = FALSE]
       warning(sprintf("Excluded %d rows with missing response '%s'.", sum(is.na(y_orig)), response))
     } else {
-      df_mod <- df_clean
+      df_mod <- df
     }
     # Drop constant columns or ID-like categoricals (> 30 levels)
     drop_p <- names(df_mod)[map_lgl(names(df_mod), \(nm) {
       if (nm == response) return(FALSE)
       v <- df_mod[[nm]]
-      length(unique(v)) < 2L || (!is.numeric(v) && length(unique(v)) > 30L)
+      v_ok <- v[!is.na(v)]
+      length(unique(v_ok)) < 2L || (!is.numeric(v) && length(unique(v_ok)) > 30L)
     })]
     if (length(drop_p) > 0L) df_mod <- df_mod |> dplyr::select(-all_of(drop_p))
 
     y <- df_mod[[response]]
-    u_y <- unique(y)
+    u_y <- unique(y[!is.na(y)])
     is_bin  <- (length(u_y) == 2L)
     is_cont <- (is.numeric(y) && length(u_y) > 2L)
     if (!is_bin && !is_cont) {
@@ -612,11 +638,15 @@ analyse_dataset <- function(data,
     }
 
     set.seed(seed)
-    tr_i <- sample(seq_len(nrow(df_mod)), size = floor(0.8 * nrow(df_mod)))
-    tr <- df_mod[tr_i, , drop = FALSE]; te <- df_mod[-tr_i, , drop = FALSE]
+    tr_i   <- sample(seq_len(nrow(df_mod)), size = floor(0.8 * nrow(df_mod)))
+    tr_raw <- df_mod[tr_i, , drop = FALSE]
+    te_raw <- df_mod[-tr_i, , drop = FALSE]
+    # Fit mean/mode imputation strictly on the training split to prevent leakage
+    tr     <- fill_missing(tr_raw)
+    te     <- fill_missing(te_raw, ref_df = tr_raw)
 
     if (is_cont) {
-      full_fit <- lm(reformulate(".", response = response), data = tr)
+      full_fit <- lm(reformulate(".", response = paste0("`", response, "`")), data = tr)
       best_fit <- step(full_fit, direction = "backward", trace = 0)
       preds <- predict(best_fit, newdata = te)
       y_te <- te[[response]]
@@ -626,8 +656,8 @@ analyse_dataset <- function(data,
         adj_r2 = round(summary(best_fit)$adj.r.squared, 4),
         test_rmse = round(sqrt(mean((y_te - preds)^2)), 4),
         test_r2 = round(1 - sum((y_te - preds)^2) / sum((y_te - mean(y_te))^2), 4),
-        bp_p = round(lmtest::bptest(best_fit)$p.value, 4),
-        dw_stat = round(lmtest::dwtest(best_fit)$statistic, 4)
+        bp_p = round(tryCatch(lmtest::bptest(best_fit)$p.value, error = \(e) NA_real_), 4),
+        dw_stat = round(tryCatch(lmtest::dwtest(best_fit)$statistic, error = \(e) NA_real_), 4)
       )
       if (plot) {
         aug <- augment(best_fit)
@@ -651,7 +681,7 @@ analyse_dataset <- function(data,
         tr[[response]] <- factor(tr[[response]], levels = lvls)
         te[[response]] <- factor(te[[response]], levels = lvls)
       }
-      full_fit <- glm(reformulate(".", response = response), data = tr, family = binomial(link = "logit"))
+      full_fit <- glm(reformulate(".", response = paste0("`", response, "`")), data = tr, family = binomial(link = "logit"))
       best_fit <- step(full_fit, direction = "backward", trace = 0)
       prob_te <- predict(best_fit, newdata = te, type = "response")
       lvls <- levels(te[[response]])
@@ -724,26 +754,26 @@ tibble(
 
 ## Peer-Reviewed SOTA Reflection (Task 3)
 
-- **Paper:** Staniak, M. and Biecek, P. (2019) 'The Landscape of R Packages for Automated Exploratory Data Analysis', *The R Journal*, 11(2), pp. 347–369. doi:10.32614/RJ-2019-033.
-- **How it extends the pipeline:** Staniak and Biecek (2019) benchmark automated EDA tools (`DataExplorer`, `SmartEDA`, `VIM`, `autoEDA`) and highlight that most packages stop at univariate tables/plots without linking **automated data cleaning** to **model-assumption diagnostics**. The `analyse_dataset()` function bridges that exact gap while remaining transparent; as a future SOTA upgrade, replacing single mean/mode imputation with **multiple imputation by chained equations (`mice`)** or **`VIM::kNN()`** (Ch. 04) would preserve variance and conditional correlations instead of attenuating variance under mean imputation.
+- **Paper:** Staniak, M. and Biecek, P. (2019) 'The Landscape of R Packages for Automated Exploratory Data Analysis', *The R Journal*, 11(2), pp. 347 to 369. doi:10.32614/RJ-2019-033.
+- **How it extends the pipeline:** Staniak and Biecek (2019) benchmark automated EDA tools (`DataExplorer`, `SmartEDA`, `VIM`, `autoEDA`) and highlight that most packages stop at univariate tables/plots without linking **automated data cleaning** to **model-assumption diagnostics**. The `analyse_dataset()` function bridges that exact gap while remaining transparent, as a future SOTA upgrade, replacing single mean/mode imputation with **multiple imputation by chained equations (`mice`)** or **`VIM::kNN()`** (Ch. 04) would preserve variance and conditional correlations instead of attenuating variance under mean imputation.
 
 ---
 
-# Viva Defense Q&A Guide (Tasks 1–3)
+# Viva Defense Q&A Guide (Tasks 1 to 3)
 
 1. **Why were Life Expectancy and Infant Mortality selected over Health Expenditure per Capita in Task 1?**
-   - Using `WDI`, `SP.DYN.LE00.IN` and `SP.DYN.IMRT.IN` have **0 missing values** across all 5 countries for 2014–2024 (11 years), whereas `SH.XPD.CHEX.PC.CD` has 7 missing values (Cuba missing 2021–2024; US/Japan/South Africa missing 2024). Complete series avoid conflating real trends with imputation artefacts.
+   - Using `WDI`, `SP.DYN.LE00.IN` and `SP.DYN.IMRT.IN` have **0 missing values** across all 5 countries for 2014 to 2024 (11 years), whereas `SH.XPD.CHEX.PC.CD` has 7 missing values (Cuba missing 2021 to 2024, US/Japan/South Africa missing 2024). Complete series avoid conflating real trends with imputation artefacts.
 2. **Why was a $\log_{10}$ y-axis used in Task 1 Plot 2 (`Infant Mortality Rate`)?**
-   - South Africa's infant mortality (`24.2–30.7`) is 5–15$\times$ higher than Japan (`1.8–2.1`) and the UK (`3.8–4.1`). On a linear scale, the bottom four curves flatten together, hiding Cuba's anomalous rise from `4.8` (2014) to `6.8` (2024) past the US (`5.5`). The $\log_{10}$ scale makes proportional differences readable across all five countries.
+   - South Africa's infant mortality (`24.2 to 30.7`) is 5 to 15$\times$ higher than Japan (`1.8 to 2.1`) and the UK (`3.8 to 4.1`). On a linear scale, the bottom four curves flatten together, hiding Cuba's anomalous rise from `4.8` (2014) to `6.8` (2024) past the US (`5.5`). The $\log_{10}$ scale makes proportional differences readable across all five countries.
 3. **Why were 50 rows removed and `passed` and `performance_category` dropped in Task 2?**
-   - `50` rows are exact duplicates injected at `0.5%` rate; retaining them leaks identical records across train/test splits. Meanwhile, `passed` and `performance_category` are directly derived from `final_score`; retaining them inflates test $R^2$ from `0.679` to `0.841` via target leakage.
+   - `50` rows are exact duplicates injected at `0.5%` rate, retaining them leaks identical records across train/test splits. Meanwhile, `passed` and `performance_category` are directly derived from `final_score`, retaining them inflates test $R^2$ from `0.679` to `0.841` via target leakage.
 4. **Why did AI tools (`uses_ai`, `ai_tools_used`, `ai_usage_purpose`) fail to predict `final_score`?**
-   - Both Welch's $t$-test (`p = 0.838`) and one-way ANOVA (`p = 0.280`, `p = 0.964`) confirm no mean score difference across AI groups, and stepwise AIC drops them. In the synthetic data generator, `final_score` is driven by `last_exam_score`, `assignment_scores_avg`, `attendance_percentage`, `concept_understanding_score`, `study_hours_per_day`, and `class_participation_score`.
+   - Both Welch's $t$-test (`p = 0.838`) and one-way ANOVA (`p = 0.280`, `p = 0.964`) confirm no mean score difference across AI groups (stepwise AIC drops `uses_ai`, `ai_usage_time_minutes`, `ai_dependency_score`, and `ai_prompts_per_week`, leaving only borderline `ai_generated_content_pct`, $p = 0.139$). In the generator, `final_score` is driven by `last_exam_score`, `assignment_scores_avg`, `attendance_percentage`, `concept_understanding_score`, `study_hours_per_day`, and `class_participation_score`.
 5. **Why was the untransformed linear response retained instead of applying Box-Cox or polynomials?**
    - Box-Cox profiling yielded $\hat{\lambda} = 1.00$ (identity transform), adding centred quadratic terms worsened AIC (`48,776.75` vs `48,776.14`) and test RMSE (`5.1527` vs `5.1501`), and the Breusch-Pagan (`p = 0.8927`) and Durbin-Watson (`DW = 1.9757`) tests confirm linearity, homoscedasticity, and independence already hold.
 6. **Why did 388 observations exceed Cook's $D_i > 4/n$, and why were they retained?**
    - With $n = 8,000$, $4/n = 0.0005$ is an aggressive screening threshold (Ch. 07). Refitting without those 388 rows leaves Test RMSE (`5.1501`) and $R^2$ (`0.6792`) unchanged to four decimal places, proving they are legitimate observations rather than errors.
 7. **Why does mean imputation in Task 3 shrink variance, and how do IQR, Z-score, and MAD differ?**
-   - Mean imputation adds zero deviation $(x_i - \bar{x})^2 = 0$ while increasing $n$, shrinking sample variance (as demonstrated in Ch. 04; e.g., `last_exam_score` variance drops from `147.47` to `143.91`). For outliers, `IQR` ($[Q_1 - 1.5\text{IQR}, Q_3 + 1.5\text{IQR}]$) is non-parametric and robust; `Z-score` ($|z|>3$) assumes near-normality; `MAD` ($|x - \tilde{x}| / (1.4826\,\text{MAD}) > 3.5$) resists masking by extreme tails.
+   - Mean imputation adds zero deviation $(x_i - \bar{x})^2 = 0$ while increasing $n$, shrinking sample variance (as demonstrated in Ch. 04, e.g., on unique `stu`, `last_exam_score` variance drops from `147.54` to `143.85`). For outliers, `IQR` ($[Q_1 - 1.5\text{IQR}, Q_3 + 1.5\text{IQR}]$) is non-parametric and robust, `Z-score` ($|z|>3$) assumes near-normality, `MAD` ($|x - \tilde{x}| / (1.4826\,\text{MAD}) > 3.5$) resists masking by extreme tails.
 8. **Why does `analyse_dataset()` reject 3-class responses like `iris$Species`?**
    - The brief restricts Task 3(e) to **continuous** and **binary** responses. Supporting `lm()` for continuous and `glm(..., family = binomial)` for binary handles both cleanly while raising an explicit `stop()` error on multiclass factors rather than silently coercing levels to integers.
